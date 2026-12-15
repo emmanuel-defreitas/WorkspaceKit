@@ -3,7 +3,7 @@
 </p>
 <h1 align="center">WorkspaceKit</h1>
 <p align="center">Give every document room to work.</p>
-<p align="center"><strong>Swift 6.4 · macOS 27+ · SwiftUI · Boutique</strong></p>
+<p align="center"><strong>Swift 6.3+ · macOS 26+ · SwiftUI · Boutique</strong></p>
 
 [![CI](https://github.com/emmanuel-defreitas/WorkspaceKit/actions/workflows/ci.yml/badge.svg)](https://github.com/emmanuel-defreitas/WorkspaceKit/actions/workflows/ci.yml)
 
@@ -35,7 +35,7 @@ Open `Examples/PackageDemos/.build/PackageDemos.app`, then select the demo from 
 ### 1. Add the local package
 
 Add `WorkspaceKit` from `https://github.com/emmanuel-defreitas/WorkspaceKit.git` as a Swift package.
-Requires Swift 6.4 and macOS 27.
+Requires Swift 6.3+ and macOS 26.
 Link `WorkspaceKit` and `WorkspaceCore` to a Mac app; link only `WorkspaceCore` to iOS 27.
 The package imports no app module. Xcode resolves Boutique, SwifterSwift, Specular, ViewCondition and TabBarKit; the small ActionKit and CorporaUI packages used by the extracted implementation are included under `Vendor/`.
 
