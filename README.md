@@ -32,17 +32,17 @@ Open `Examples/PackageDemos/.build/PackageDemos.app`, then select the demo from 
 
 ## Quick start
 
-### 1. Add the local package
+### 1. Add the package
 
 Add `WorkspaceKit` from `https://github.com/emmanuel-defreitas/WorkspaceKit.git` as a Swift package.
 Requires Swift 6.3+ and macOS 26.
-Link `WorkspaceKit` and `WorkspaceCore` to a Mac app; link only `WorkspaceCore` to iOS 27.
-The package imports no app module. Xcode resolves Boutique, SwifterSwift, Specular, ViewCondition and TabBarKit; the small ActionKit and CorporaUI packages used by the extracted implementation are included under `Vendor/`.
+Link `WorkspaceKit` and `WorkspaceCore` to a Mac app; link only `WorkspaceCore` to iOS 26.
+The package imports no app module. Xcode resolves Boutique, SwifterSwift, Specular, ViewCondition, TabBarKit, Swift Syntax, Jiggicons and SFSymbols. ActionKit and CorporaUI are included as targets in this package so the released package has no local-package dependencies.
 
 | Product | Platform | Responsibility |
 | --- | --- | --- |
-| `WorkspaceKit` | macOS 27+ | Panes, sidebar, dividers, previews and commands |
-| `WorkspaceCore` | macOS / iOS 27+ | Models, controller, preferences and persistence |
+| `WorkspaceKit` | macOS 26+ | Panes, sidebar, dividers, previews and commands |
+| `WorkspaceCore` | macOS / iOS 26+ | Models, controller, preferences and persistence |
 
 In a package manifest, add `.package(path: "../WorkspaceKit")` and link:
 
