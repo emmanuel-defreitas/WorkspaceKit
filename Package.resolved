@@ -1,5 +1,5 @@
 {
-  "originHash" : "510cf9bd6273ad8dc20c115e7d599fb035bcde5a92318b511e6944173cb27858",
+  "originHash" : "d1a971aafdf81c42ec7034aafecd96d620927ac134562269a684ee347d1fd69d",
   "pins" : [
     {
       "identity" : "bodega",
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/stephencelis/SQLite.swift.git",
       "state" : {
-        "revision" : "4114679379eeb4538638f49ec14e1854dd9cf73c",
-        "version" : "0.17.0"
+        "revision" : "964c300fb0736699ce945c9edb56ecd62eba27a3",
+        "version" : "0.16.0"
       }
     },
     {
