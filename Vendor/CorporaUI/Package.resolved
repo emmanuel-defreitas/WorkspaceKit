@@ -1,0 +1,33 @@
+{
+  "originHash" : "196d3e3da449d8fca71b84d6304ab410899410306b54fca09ab116b15c3537d7",
+  "pins" : [
+    {
+      "identity" : "jiggicons-swift",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/adrianabelarde/jiggicons-swift",
+      "state" : {
+        "revision" : "2d528f089b96dafeed1f46efa0261543d838f869",
+        "version" : "0.3.0"
+      }
+    },
+    {
+      "identity" : "sfsymbols",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Rspoon3/SFSymbols.git",
+      "state" : {
+        "revision" : "67bc0f61f6fbafbf7212b6fde2886a29c958daa2",
+        "version" : "3.2.1"
+      }
+    },
+    {
+      "identity" : "swift-syntax",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-syntax.git",
+      "state" : {
+        "revision" : "050f1a346fbbac0ca2cfb15a95274f7bd1cf0ccf",
+        "version" : "604.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}

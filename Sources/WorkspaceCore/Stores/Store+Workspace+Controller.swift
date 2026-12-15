@@ -1,0 +1,114 @@
+//
+//  Store+Workspace+Controller.swift
+//  WorkspaceKit
+//
+//  Created by Emmanuel De Freitas on 11/29/26.
+//
+
+import Boutique
+import SwiftUI
+
+/// Coordinates tabs, panes and focus using the host's observable collection.
+/// - Reads the authoritative collection on demand without copying it into a second store.
+/// - Applies synchronous writes inside the preference-selected animation transaction.
+/// - The UserDefaults initializer adapts Boutique and preserves the saved collection key.
+/// - Intent methods keep layout and selection valid through the workspace value models.
+@Observable
+public final class WorkspaceController {
+
+    /// The saved workspaces. It has no setter: change it through ``update(_:_:)`` or
+    /// ``updateCollection(_:_:)``.
+    @ObservationIgnored private let readCollection: () -> WorkspaceCollection
+    @ObservationIgnored private let writeCollection: (WorkspaceCollection) -> Void
+
+    public var collection: WorkspaceCollection { readCollection() }
+
+    /// Uses a host-owned observable store directly, retaining Observation tracking. Writes happen synchronously in the layout transaction.
+    public init(
+        preferences: WorkspacePreferences,
+        read: @escaping () -> WorkspaceCollection,
+        write: @escaping (WorkspaceCollection) -> Void
+    ) {
+        self.preferences = preferences
+        self.readCollection = read
+        self.writeCollection = write
+    }
+
+    public let preferences: WorkspacePreferences
+
+    /// The area the selected tab's panes are tiled in, reported by `PanesView`. It isn't
+    /// saved: it only decides whether another pane fits, for ``canSplit(_:toward:)``.
+    public var panesSize: CGSize = .zero
+
+    /// - Parameters:
+    ///   - preferences: Decides how changes animate and whether panes autobalance.
+    ///   - storage: Where the workspaces are saved. Previews and tests pass their own suite,
+    ///     so they don't touch the real one.
+    public convenience init(preferences: WorkspacePreferences, storage: UserDefaults = .standard) {
+        let store = WorkspacePersistence(storage: storage)
+        self.init(preferences: preferences,
+            read: { store.collection }, write: { store.$collection.set($0) }
+        )
+    }
+
+    // MARK: - Reading
+
+    /// The workspace that's showing.
+    public var workspace: Workspace { collection.selected }
+
+    public var workspaces: [Workspace] { collection.workspaces }
+
+    public var tabs: [WorkspaceTab] { workspace.tabs }
+
+    /// The tabs kept in the stacked badge at the start of the tab bar.
+    public var pinnedTabs: [WorkspaceTab] { workspace.pinnedTabs }
+
+    /// True while one more tab can be pinned (``Workspace/maxPinnedTabs``).
+    public var canPinTab: Bool { workspace.canPinTab }
+
+    /// True when pinning or unpinning a tab would do something: unpinning always does,
+    /// pinning only while there is room.
+    public func canTogglePinned(_ tab: WorkspaceTab) -> Bool { tab.isPinned || canPinTab }
+
+    /// The tabs of the tab bar.
+    public var unpinnedTabs: [WorkspaceTab] { workspace.unpinnedTabs }
+
+    public var selectedTab: WorkspaceTab? { workspace.selectedTab }
+
+    // MARK: - Writing
+
+    /// How a change to the workspace animates.
+    public enum Motion {
+        /// The pane motion chosen in the preferences.
+        case layout
+        /// A change of focus, which fades panes without moving them.
+        case focus
+        /// At once. Used for changes the view has already drawn, such as a dragged divider.
+        case none
+    }
+
+    /// Applies a change to a copy of the workspace that's showing and saves it, animated.
+    public func update(_ motion: Motion = .layout, _ change: (inout Workspace) -> Void) {
+        updateCollection(motion) { $0.updateSelected(change) }
+    }
+
+    /// Applies a change to a copy of all the workspaces and saves it, animated.
+    ///
+    /// A change that leaves them as they were is dropped, so nothing is saved and no view is
+    /// told to update.
+    public func updateCollection(_ motion: Motion = .layout, _ change: (inout WorkspaceCollection) -> Void) {
+        var changed = collection
+        change(&changed)
+        guard changed != collection else { return }
+
+        let animation: Animation? = switch motion {
+        case .layout, .focus: preferences.animation
+        case .none: nil
+        }
+        if let animation {
+            withAnimation(animation) { writeCollection(changed) }
+        } else {
+            writeCollection(changed)
+        }
+    }
+}

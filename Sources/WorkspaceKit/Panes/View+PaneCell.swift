@@ -1,0 +1,124 @@
+//
+//  View+PaneCell.swift
+//  WorkspaceKit
+//
+//  Created by Emmanuel De Freitas on 11/29/26.
+//
+
+import WorkspaceCore
+import SwiftUI
+
+/// One pane in the layout: its glass surface, its header, and its content.
+///
+/// - Clicking anywhere in the pane focuses it. With "focus follows pointer" on, so does
+///   moving the pointer over it.
+/// - Spreading two fingers over the pane zooms it, and pinching restores the layout.
+/// - The header follows the "Pane headers" preference: a strip of its own, a strip that
+///   floats over the content on hover, or nothing.
+struct PaneCellView: View {
+    let pane: Pane
+    let namespace: Namespace.ID
+    let tab: WorkspaceTab
+    /// The drag in progress, shared with ``PanesView``.
+    @Binding var drag: PaneDrag?
+    /// Called when a drag by this pane's header ends.
+    let onDragEnded: () -> Void
+
+    @Environment(WorkspaceController.self) private var controller
+    @Environment(WorkspacePreferences.self) private var preferences
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var isHovered = false
+
+    private var isFocused: Bool { tab.focusedPaneID == pane.id }
+    private var isDragging: Bool { drag?.paneID == pane.id }
+    private var showHeaders: Bool {
+        let headers = preferences.headerVisibility
+        switch headers {
+        case .always:
+            return true
+        case .onHover:
+            return isHovered || isFocused || isDragging
+        case .hidden:
+            return false
+        }
+    }
+
+    var body: some View {
+
+        PaneSurfaceView(isFocused: isFocused, namespace: namespace) {
+            VStack(spacing: 0) {
+                //
+                PaneContentView(pane: pane)
+            }
+        }
+
+        .overlay(alignment: .top) {
+            // Kept while dragging, since the drag belongs to the header.
+            ZStack {
+                if showHeaders {
+                    header
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .move(edge: .top).combined(with: .opacity).animation(.bouncy))
+                }
+            }
+            .frame(height: PaneTheme.headerHeight)
+            .clipped()
+        }
+        .background(isDragging ? PaneTheme.liftBackground : Color.clear, in: PaneTheme.shape)
+        .shadow(
+            color: isDragging ? PaneTheme.liftShadow : .clear,
+            radius: PaneTheme.liftShadowRadius,
+            y: PaneTheme.liftShadowOffset
+        )
+        .contentShape(PaneTheme.shape)
+        .onHover { hovering in
+            withAnimation(PaneTheme.hoverAnimation) { isHovered = hovering }
+            if hovering, drag == nil, preferences.focusFollowsPointer {
+                controller.focusPane(pane.id, isDeliberate: false)
+            }
+        }
+        // Simultaneous, so clicking a header button also focuses its pane.
+        .simultaneousGesture(TapGesture().onEnded { controller.focusPane(pane.id) })
+        .simultaneousGesture(zoomGesture, isEnabled: tab.canZoom)
+        .contextMenu { PaneMenu(pane: pane, tab: tab) }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("workspace.pane.\(pane.id)")
+        .accessibilityValue(isFocused ? "focused" : "unfocused")
+        .accessibilityAddTraits(isFocused ? .isSelected : [])
+    }
+
+    private var header: some View {
+        PaneHeaderView(
+            pane: pane,
+            tab: tab,
+            showsControls: isHovered || isDragging,
+            lowersHeader: preferences.headerVisibility == .always && isHovered && !reduceMotion,
+            drag: $drag,
+            onDragEnded: onDragEnded
+        )
+    }
+
+    /// A floating header rounds its top corners with the pane and keeps its bottom ones square.
+    private var floatingHeaderShape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
+            topLeadingRadius: PaneTheme.cornerRadius,
+            topTrailingRadius: PaneTheme.cornerRadius,
+            style: .continuous
+        )
+    }
+
+    /// Spread to zoom, pinch to restore. A pinch that barely moves does nothing.
+    private var zoomGesture: some Gesture {
+        MagnifyGesture()
+            .onEnded { value in
+                let isZoomed = tab.zoomedPaneID == pane.id
+                if value.magnification > 1.15, !isZoomed {
+                    controller.toggleZoom(pane.id)
+                } else if value.magnification < 0.87, isZoomed {
+                    controller.toggleZoom(pane.id)
+                }
+            }
+    }
+}
