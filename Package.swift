@@ -1,10 +1,10 @@
-// swift-tools-version: 6.4
+// swift-tools-version: 6.3
 import PackageDescription
 
 let settings: [SwiftSetting] = [.defaultIsolation(MainActor.self)]
 let package = Package(
     name: "WorkspaceKit",
-    platforms: [.macOS(.v27), .iOS(.v27)],
+    platforms: [.macOS(.v26), .iOS(.v26)],
     products: [
         .library(name: "WorkspaceCore", targets: ["WorkspaceCore"]),
         .library(name: "WorkspaceKit", targets: ["WorkspaceKit"]),
@@ -12,7 +12,7 @@ let package = Package(
     dependencies: [
         .package(path: "Vendor/ActionKit"),
         .package(path: "Vendor/CorporaUI"),
-        .package(url: "https://github.com/emmanuel-defreitas/TabBarKit.git", from: "0.1.0"),
+        .package(url: "https://github.com/emmanuel-defreitas/TabBarKit.git", from: "0.1.2"),
         .package(url: "https://github.com/mergesort/Boutique.git", from: "3.1.0"),
         .package(url: "https://github.com/SwifterSwift/SwifterSwift.git", from: "8.0.0"),
         .package(url: "https://github.com/emmanuel-defreitas/specular", from: "0.4.0"),

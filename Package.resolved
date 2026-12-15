@@ -1,5 +1,5 @@
 {
-  "originHash" : "bb8ef2558f95e248516714d1bcf9d00f03537f07f7c9c60072636597b94c79b8",
+  "originHash" : "510cf9bd6273ad8dc20c115e7d599fb035bcde5a92318b511e6944173cb27858",
   "pins" : [
     {
       "identity" : "bodega",
@@ -87,8 +87,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/emmanuel-defreitas/TabBarKit.git",
       "state" : {
-        "revision" : "f7b333c75a0e5ab81c7dedf97de2136d8eed0b14",
-        "version" : "0.1.0"
+        "revision" : "b9cdfa81c85162f472c4898e49589227a723b5d5",
+        "version" : "0.1.2"
       }
     },
     {
