@@ -42,6 +42,10 @@ nonisolated public struct WorkspaceTab: RoutableTab, Equatable, Codable, Sendabl
     /// ``Workspace`` discards such a tab when another one is shown.
     public var isUntouched = false
 
+    /// The kind each pane show, keyed by its stable identity. Panes left out show the
+    /// workspace's default kind. Saved with the tab; a save without it reads empty.
+    public private(set) var paneKinds: [Pane.ID: PaneKind] = [:]
+
     /// A tab holding one pane.
     public init(id: UUID = UUID(), pane: Pane) {
         self.id = id
@@ -63,6 +67,19 @@ nonisolated public struct WorkspaceTab: RoutableTab, Equatable, Codable, Sendabl
         isCollapsed = try container.decodeIfPresent(Bool.self, forKey: .isCollapsed) ?? false
         isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
         isUntouched = try container.decodeIfPresent(Bool.self, forKey: .isUntouched) ?? false
+        paneKinds = try container.decodeIfPresent([Pane.ID: PaneKind].self, forKey: .paneKinds) ?? [:]
+    }
+
+    // MARK: - Kinds
+
+    /// Records the kind a pane shows. Panes opened by hand need no entry.
+    public mutating func register(_ kind: PaneKind, for paneID: Pane.ID) {
+        paneKinds[paneID] = kind
+    }
+
+    /// A closed pane's kind goes away with it.
+    public mutating func forgetKind(of paneID: Pane.ID) {
+        paneKinds[paneID] = nil
     }
 
     // MARK: - Focus

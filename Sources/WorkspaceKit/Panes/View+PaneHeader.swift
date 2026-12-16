@@ -6,7 +6,7 @@
 //
 
 import AppKit
-import CorporaUI
+import WorkspaceUI
 import WorkspaceCore
 import SwiftUI
 

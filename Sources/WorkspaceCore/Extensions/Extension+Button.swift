@@ -6,7 +6,7 @@
 //
 
 import ActionKit
-import CorporaUI
+import WorkspaceUI
 import SwiftUI
 
 /// Buttons whose label is a title and one of the app's icons, the way

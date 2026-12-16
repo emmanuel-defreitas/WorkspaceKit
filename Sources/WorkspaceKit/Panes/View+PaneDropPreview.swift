@@ -5,7 +5,7 @@
 //  Created by Emmanuel De Freitas on 11/29/26.
 //
 
-import CorporaUI
+import WorkspaceUI
 import WorkspaceCore
 import SwiftUI
 

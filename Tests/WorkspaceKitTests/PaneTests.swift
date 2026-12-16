@@ -5,7 +5,7 @@
 //  Created by Emmanuel De Freitas on 12/3/26.
 //
 
-import CorporaUI
+import WorkspaceUI
 import Foundation
 import Testing
 @testable import WorkspaceCore
@@ -26,14 +26,14 @@ import Testing
         #expect(read.icon?.symbol == Icon.docs.symbol)
     }
 
-    /// Icons were once saved as a bare Jiggicons id.
+    /// Icons are saved as a bare SF Symbol name.
     @Test func anIconSavedAsABareIDIsStillRead() throws {
-        let json = #"{"id":"\#(UUID().uuidString)","title":"Notes","icon":"document-text"}"#
+        let json = #"{"id":"\#(UUID().uuidString)","title":"Notes","icon":"text.document"}"#
         let pane = try JSONDecoder().decode(Pane.self, from: Data(json.utf8))
         #expect(pane.icon == .docs)
     }
 }
 
 private extension Icon {
-    static let docs = Icon.jiggicon("document-text", menu: .textDocument)
+    static let docs = Icon.symbol(.textDocument)
 }

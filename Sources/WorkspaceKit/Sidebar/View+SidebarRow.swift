@@ -6,7 +6,7 @@
 //
 
 import ActionKit
-import CorporaUI
+import WorkspaceUI
 import WorkspaceCore
 import SwiftUI
 import TabBarKit

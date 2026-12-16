@@ -8,7 +8,7 @@
 /// The sections of the sidebar, picked with the segmented control at its top
 /// (``SidebarView``).
 
-import CorporaUI
+import WorkspaceUI
 nonisolated public enum SidebarSection: String, CaseIterable, Codable, Identifiable, Sendable {
     /// What isn't about one tab. Empty for now.
     case general

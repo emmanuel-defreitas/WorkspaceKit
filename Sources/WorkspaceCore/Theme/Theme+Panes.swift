@@ -7,7 +7,6 @@
 
 import SwiftUI
 import SwifterSwift
-import Specular
 
 /// Pane metrics and colors, taken from Rex's "Modern" material style
 /// (`MaterialStyles-Modern.json`, comfortable density).
@@ -73,9 +72,6 @@ public enum PaneTheme {
     public static let surfaceLight = Color(red: 0.969, green: 0.969, blue: 0.969)
     public static let surfaceDark = Color(red: 0.133, green: 0.133, blue: 0.141)
 
-    /// Where the lit rim around a pane's edge takes its light from: the pointer, eased so the
-    /// highlight sweeps round the edge. The rim itself is Specular's preset for the color scheme.
-    public static let rimLight: SpecularLight = .fixed(.degrees(.pi))
 
     /// The soft shadow under a pane's card, which lifts it off the well a little. It stays
     /// inside the gap between panes.

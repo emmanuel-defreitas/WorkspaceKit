@@ -46,10 +46,7 @@ struct PaneCellView: View {
     var body: some View {
 
         PaneSurfaceView(isFocused: isFocused, namespace: namespace) {
-            VStack(spacing: 0) {
-                //
-                PaneContentView(pane: pane)
-            }
+            PaneContentView(pane: pane)
         }
 
         .overlay(alignment: .top) {

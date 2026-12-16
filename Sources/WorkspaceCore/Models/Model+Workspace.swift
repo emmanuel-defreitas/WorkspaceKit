@@ -30,6 +30,11 @@ nonisolated public struct Workspace: Identifiable, Equatable, Codable, Sendable 
     public private(set) var tabs: [WorkspaceTab]
     public private(set) var selectedTabID: WorkspaceTab.ID
 
+    /// The kind of pane new panes opened by hand get. Panes opened through
+    /// ``WorkspaceController/openPane(of:)`` record their own kind instead.
+    /// Saved with the workspace; a save without it reads as the default kind.
+    public var defaultPaneKind: PaneKind = PaneKind()
+
     /// The workspace a first launch opens: one tab holding one pane.
     public static func starter(name: String = "Workspace") -> Workspace {
         var workspace = Workspace(id: UUID(), name: name, tabs: [], selectedTabID: UUID())
@@ -37,11 +42,26 @@ nonisolated public struct Workspace: Identifiable, Equatable, Codable, Sendable 
         return workspace
     }
 
+    /// A workspace with a given identity and name: what `@Workspace` installs.
+    public static func named(id: UUID, name: String) -> Workspace {
+        Workspace(id: id, name: name, tabs: [], selectedTabID: UUID())
+    }
+
     private init(id: UUID, name: String, tabs: [WorkspaceTab], selectedTabID: WorkspaceTab.ID) {
         self.id = id
         self.name = name
         self.tabs = tabs
         self.selectedTabID = selectedTabID
+    }
+
+    // A save without `defaultPaneKind` reads as the default kind, so old saves keep working.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        name = try container.decode(String.self, forKey: .name)
+        tabs = try container.decode([WorkspaceTab].self, forKey: .tabs)
+        selectedTabID = try container.decode(WorkspaceTab.ID.self, forKey: .selectedTabID)
+        defaultPaneKind = try container.decodeIfPresent(PaneKind.self, forKey: .defaultPaneKind) ?? PaneKind()
     }
 
     // MARK: - Panes

@@ -7,10 +7,64 @@
 
 import CoreGraphics
 import Foundation
+import SwiftUI
+import WorkspaceUI
 
 /// What people do to panes. Each intent names a pane, or leaves it out to mean the focused
 /// pane of the selected tab, which is what the menu and keyboard shortcuts act on.
 public extension WorkspaceController {
+
+    // MARK: - Kind helpers
+
+    /// The kinds pane menus show: every registered kind this workspace allows.
+    func allowedPaneKinds(in workspaceID: Workspace.ID? = nil) -> [PaneKind] {
+        let registry = paneKindRegistry
+        guard let registry else { return [] }
+        return registry.kinds.filter { kind in
+            guard let allowed = registry.allowedByWorkspace[workspaceID ?? workspace.id] else { return true }
+            return allowed.isEmpty || allowed.contains(kind)
+        }
+    }
+
+    /// The saved kind of a pane, or the workspace's default.
+    func kind(of paneID: Pane.ID) -> PaneKind {
+        workspace.tabs.lazy
+            .flatMap(\.paneKinds)
+            .first(where: { $0.key == paneID })?.value
+            ?? workspace.defaultPaneKind
+    }
+
+    /// Opens a pane of a registered kind beside the focused pane, then focuses it.
+    /// The pane records its kind, so its view comes back after launch.
+    /// Constrained kinds are only listed by pane menus; opening one directly still works.
+    func openPane(of kind: PaneKind, title: String? = nil, icon: Icon? = nil, toward edge: PaneEdge = .right) {
+        let allowed = allowedPaneKinds()
+        let kind = allowed.contains(kind) ? kind : workspace.defaultPaneKind
+        let title = title ?? Pane.untitledTitle(avoiding: Set(tabs.flatMap(\.panes).map(\.title)))
+        let pane = Pane(title: title, icon: icon)
+        guard canSplit(toward: edge) else { return }
+        let autobalance = preferences.autobalancesSplits
+        update { workspace in
+            guard let target = workspace.selectedTab?.focusedPaneID else { return }
+            workspace.updateSelectedTab {
+                $0.register(kind, for: pane.id)
+                $0.split(target, toward: edge, adding: pane, autobalance: autobalance)
+            }
+        }
+    }
+
+    /// Opens a tab whose first pane shows a registered kind, then focuses it.
+    func newTab(kind: PaneKind) {
+        let allowed = allowedPaneKinds()
+        let kind = allowed.contains(kind) ? kind : workspace.defaultPaneKind
+        let pane = Pane(title: Pane.untitledTitle(avoiding: Set(tabs.flatMap(\.panes).map(\.title))))
+        update { workspace in
+            workspace.addTab(isUntouched: false)
+            workspace.updateSelectedTab {
+                $0.register(kind, for: pane.id)
+            }
+        }
+    }
 
     // MARK: - Splitting and closing
 
@@ -52,7 +106,10 @@ public extension WorkspaceController {
                 workspace.closeTab(tab.id)
                 return
             }
-            workspace.updateSelectedTab { $0.remove(target, autobalance: autobalance) }
+            workspace.updateSelectedTab { tab in
+                tab.forgetKind(of: target)
+                tab.remove(target, autobalance: autobalance)
+            }
         }
     }
 

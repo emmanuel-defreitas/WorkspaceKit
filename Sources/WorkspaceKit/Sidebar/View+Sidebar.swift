@@ -7,7 +7,7 @@
 
 import ActionKit
 import Boutique
-import CorporaUI
+import WorkspaceUI
 import SwifterSwift
 import WorkspaceCore
 import SwiftUI

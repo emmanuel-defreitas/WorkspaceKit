@@ -6,7 +6,7 @@
 //
 
 import ActionKit
-import CorporaUI
+import WorkspaceUI
 import SwiftUI
 
 /// The things people do in the app that aren't an on/off setting: one case per action, with

@@ -36,7 +36,7 @@ import Testing
 
         let data = try JSONEncoder().encode(workspace)
         let fields = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
-        #expect(Set(fields.keys) == ["id", "name", "tabs", "selectedTabID"])
+        #expect(Set(fields.keys) == ["id", "name", "tabs", "selectedTabID", "defaultPaneKind"])
         var restored = try JSONDecoder().decode(Workspace.self, from: data)
         #expect(restored == workspace)
         restored.closeTab(original)
