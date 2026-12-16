@@ -51,6 +51,7 @@ nonisolated public extension Icon {
     static let newWorkspace = Icon.symbol(.rectangleStackBadgePlus)
     static let moveToWorkspace = Icon.symbol(.arrowshapeTurnUpRight)
     static let workspaceTabs = Icon.symbol(.macwindowOnRectangle)
+    static let sidebarToggle = Icon.symbol(.sidebarLeading)
     /// The SF Symbol name for system controls such as menus.
     var symbol: String { name }
 }

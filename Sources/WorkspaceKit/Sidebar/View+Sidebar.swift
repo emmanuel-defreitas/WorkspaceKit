@@ -41,10 +41,10 @@ public struct SidebarView: View {
 
     public var body: some View {
         VStack(spacing: 0) {
+            sidebarHeader
             if hasOutline {
                 sectionPicker
                     .padding(SidebarTheme.contentInset)
-                    .padding(.top, ignoresSafeArea ? SidebarTheme.contentInset : .zero)
             }
             switch section {
             case .general: general
@@ -53,6 +53,26 @@ public struct SidebarView: View {
         }
         .safeAreaPadding(ignoresSafeArea ? .top : [])
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    /// The toggle beside the sections, or alone when the workspace has no panes yet.
+    private var sidebarHeader: some View {
+        HStack(spacing: SidebarTheme.chipTitleSpacing) {
+            Button {
+                WorkspaceAction.closePane.sound.play()
+                preferences.$isSidebarVisible.set(false)
+            } label: {
+                IconView(icon: icons.resolve(.sidebarToggle), side: SidebarTheme.closeIconSide, isBold: true)
+            }
+            .accessibilityLabel("Hide Sidebar")
+            .help("Hide Sidebar")
+            .frame(width: SidebarTheme.closeButtonSide, height: SidebarTheme.closeButtonSide)
+            .buttonBorderShape(.circle)
+            .buttonStyle(.accessoryBar)
+            .pointerStyle(.link)
+            Spacer(minLength: 0)
+        }
+        .padding([.horizontal, .top], SidebarTheme.contentInset)
     }
 
     // MARK: - Sections
