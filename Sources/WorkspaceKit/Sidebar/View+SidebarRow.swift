@@ -75,7 +75,7 @@ struct SidebarRowView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .frame(height: SidebarTheme.rowHeight)
         .background(SidebarTheme.rowFill(isSelected: isSelected, isHovered: isHovered), in: shape)
-        .glassEffect(isSelected ? .regular : .identity, in: shape)
+        .glassEffect(isSelected ? .regular.interactive() : .identity, in: shape)
         .overlay(alignment: .trailing) {
             if isHovered, !isEditing {
                 closeButton

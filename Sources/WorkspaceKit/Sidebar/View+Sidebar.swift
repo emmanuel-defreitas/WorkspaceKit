@@ -44,12 +44,14 @@ public struct SidebarView: View {
             if hasOutline {
                 sectionPicker
                     .padding(SidebarTheme.contentInset)
+                    .padding(.top, ignoresSafeArea ? SidebarTheme.contentInset : .zero)
             }
             switch section {
             case .general: general
             case .tabs: outline
             }
         }
+        .safeAreaPadding(ignoresSafeArea ? .top : [])
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
 
