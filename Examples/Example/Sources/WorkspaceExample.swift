@@ -29,13 +29,20 @@ struct ExampleApp: App {
             WorkspaceView { pane in
                 // The stable pane ID is where the host keys document state.
                 PaneDocument(pane: pane)
+
             }
-            .ignoringSafeAreaForPanes()
+            .ignoresSafeArea(.toolbar)
             .environment(workspace)
             .environment(preferences)
             .focusable(false)
             .frame(minWidth: 900, minHeight: 560)
-            .containerBackground(.clear, for: .window)
+            .containerBackground(.background, for: .window)
+            .toolbar {
+                ToolbarItem {
+                    sidebarButton
+                }
+            }
+
         }
         .defaultSize(width: 1080, height: 680)
         .windowStyle(.hiddenTitleBar)
@@ -44,7 +51,22 @@ struct ExampleApp: App {
         .commands {
             PaneCommands(controller: workspace, preferences: preferences)
         }
+
     }
+
+    /// The toggle beside the sections, or alone when the workspace has no panes yet.
+    private var sidebarButton: some View {
+            Button {
+                WorkspaceAction.closePane.sound.play()
+                preferences.$isSidebarVisible.toggle()
+            } label: {
+                Image(systemName: "sidebar.leading")
+            }
+            .accessibilityLabel("Hide Sidebar")
+            .help("Hide Sidebar")
+            .buttonBorderShape(.circle)
+            .pointerStyle(.link)
+        }
 }
 
 private struct PaneDocument: View {
