@@ -222,13 +222,18 @@ WorkspaceView(library) { library, pane in
 .environment(preferences)
 ```
 
-> Add top padding of `PaneTheme.headerHeight` so the content clears the pane header,
-> as the Example app's `PaneDocument` does.
+> **Header padding** — your content should add top padding so it clears the pane's header:
+>
+> ```swift
+> .padding(.top, PaneTheme.headerHeight)
+> ```
+>
+> See `Examples/Example/Sources/WorkspaceExample.swift` → `PaneDocument` for the full pattern.
 
 ### 3. Add a pane beside the focused one
 
-`splitPane(toward:)` adds an **Untitled** pane. To add a pane with your own title, icon and
-kind, create the `Pane` yourself and pass it to `split`:
+- `splitPane(toward:)` adds an **Untitled** pane.
+- For your own title, icon and kind, create the `Pane` and pass it to `split`:
 
 ```swift
 extension WorkspaceController {
@@ -275,55 +280,62 @@ workspace.update { $0.receiveTab(WorkspaceTab(pane: pane)) }   // Adds and selec
 
 ### 5. Change what a pane shows
 
-Change your own model. The workspace layout does not change, so the pane keeps its
-position, size and focus:
+Change your own model. The layout doesn't change, so the pane keeps its position, size
+and focus:
 
 ```swift
-library.kinds[paneID] = .reader          // Swap the content.
-library.notes[paneID] = "Call me Ishmael."  // Edit the document state.
-```
+library.kinds[paneID] = .reader              // Swap the content kind.
+library.notes[paneID] = "Call me Ishmael."   // Edit the document text.
 
-To rename a pane (its header, tab and sidebar row), update the workspace:
-
-```swift
+// Rename (updates the pane's header, tab and sidebar row together):
 workspace.update { $0.updateTab(tabID) { $0.renamePane(paneID, to: "Reading notes") } }
 ```
 
-Panes from the tab currently on screen are in `workspace.selectedTab?.orderedPanes`. They
-are listed in reading order, and the focused one is `workspace.selectedTab?.focusedPaneID`.
+- Reading order of the tab on screen: `workspace.selectedTab?.orderedPanes`
+- The focused pane: `workspace.selectedTab?.focusedPaneID`
 
 ### 6. Save your pane state
 
-Pane IDs are saved with the workspace layout, but `PaneLibrary` is not. Save
-`kinds` and `notes` together with your document, or keep both in one store with
-[`WorkspaceController(preferences:read:write:)`](#use-your-own-store). Otherwise, restored
-panes fall back to the default kind. When a pane closes, you can delete its entries.
+- Pane **IDs** persist with the layout; `PaneLibrary` does not.
+- Save `kinds` and `notes` with your document, or co-locate them with one store via
+  **WorkspaceController(preferences:read:write:)** (below).
+- A restored pane without a saved kind falls back to the workspace's default.
+- Delete a pane's entries from `PaneLibrary` when that pane closes.
 
 ## Icons and composition
 
-### 1. Icons
+### Icons
 
-Icons are SF Symbols and need no assets.
+SF Symbols by default — no image assets. Map named icons to your own:
+
 ```swift
- ContentView()
-     .environment(\.workspaceIcons, WorkspaceIcons(replacements:))
+ContentView()
+    .environment(\.workspaceIcons, WorkspaceIcons(replacements: [
+        .closePane: .symbol(.minusCircle),
+        .splitRight: .symbol(.rectangleSplit2x1),
+    ]))
 ```
 
-accepts a custom map of named `WorkspaceUI.Icon` values. Mapping affects drawing, not saved data.
+- Mapping affects **drawing** only; saved pane data doesn't change.
+- Keys are the workspace's named `Icon` values, values are `WorkspaceUI.Icon`.
 
-`PanesView(tab:)` and `SidebarView()` can be composed separately with the same controller
-and preferences. The sidebar additionally needs one `SidebarStore` in the environment.
-Prefer `WorkspaceView()` to get sidebar resizing and preview placement automatically.
-Pass `showsWorkspace: false` to `PaneCommands` while another route is visible.
+### Composition
+
+| View | Needs | Notes |
+|---|---|---|
+| `PanesView(tab:)` | controller + preferences | panes only, no sidebar |
+| `SidebarView()` | controller + preferences + one `SidebarStore` in the environment | sidebar only |
+| `WorkspaceView()` | anything above auto-included | recommended; handles resizing + preview placement |
+
+```swift
+// While another route is on screen, hide the workspace from the commands:
+PaneCommands(controller: workspace, preferences: preferences, showsWorkspace: false)
+```
 
 ## Use your own store
 
-Construct `WorkspaceController(preferences:read:write:)` with closures that directly
-read and write your observable store. The controller reads your store on every query and
-writes synchronously inside the layout transaction. Direct reads preserve Observation tracking (wrapping these reads in a detached SwiftUI
-Binding can suppress view invalidation). There is no mirrored collection
-and this initializer creates no Boutique collection store. Use observable host state;
-plain captured variables will not invalidate SwiftUI views. Preferences still use Boutique.
+`WorkspaceController(preferences:read:write:)` reads and writes your observable store
+directly:
 
 ```swift
 // document is a host-owned @Observable reference:
@@ -334,56 +346,77 @@ let controller = WorkspaceController(
 )
 ```
 
-Keep the controller alive for the window's lifetime. Host-owned stores must outlive
-closures that capture them. Asynchronous stores should synchronously update their observed
-value and persist afterwards. Dividers commit one write on release; transient drag ratios
-remain local to the view. See the [isolated host](Tests/UITestHost/WorkspaceTestApp.swift) for a complete in-memory example.
+- **Reads** happen on every query; **writes** are synchronous inside the layout
+  transaction.
+- Direct reads preserve Observation tracking. A detached `Binding` can suppress view
+  invalidation — avoid wrapping.
+- No mirrored collection; this init creates no Boutique collection store. Preferences
+  still use Boutique.
+- Use observable host state: plain captured variables won't invalidate SwiftUI views.
+- Keep the controller alive for the window's lifetime; captured stores must outlive the
+  closures.
+- Asynchronous stores update their observed value synchronously, then persist.
+- Dividers commit one write on release; in-flight drag ratios stay local to the view.
+
+See the [isolated host](Tests/UITestHost/WorkspaceTestApp.swift) for a complete
+in-memory example.
 
 ## Optional TabBarKit toolbar
 
-Recommend TabBarKit when the host needs a draggable toolbar tab strip and pinned-tab previews.
-A toolbar is optional: WorkspaceKit does not install one. The existing package dependency
-supplies tab-routing values and the sidebar's matching preview metrics/timing.
-Implement `TabBarSource` around `WorkspaceController`; use `unpinnedTabs`, `pinnedTabs`,
-`workspace.selectedTabID`, `selectTab`, `newTab`, `moveTab`, and `closeTab`.
-Add `extension WorkspaceTab: @retroactive TabBarItem {}` in the host, and keep one
-`TabBarStore` per window. Corpora's [workspace adapter](../../Corpora/macOS/Features/TabBar/TabBar+Workspace.swift) is the complete
-adapter, including icons, sounds, previews and menus. Do not create a second selection store.
+Use it when the host needs a draggable tab strip and pinned-tab previews. WorkspaceKit
+does not install one.
+
+1. Conform to `TabBarSource` around `WorkspaceController` and expose:
+   - `unpinnedTabs`, `pinnedTabs`
+   - `workspace.selectedTabID`
+   - `selectTab`, `newTab`, `moveTab`, `closeTab`
+2. Add retroactive conformance in the host:
+
+   ```swift
+   extension WorkspaceTab: @retroactive TabBarItem {}
+   ```
+3. Keep one `TabBarStore` per window — never a second selection store.
+4. See [TabBar+Workspace.swift](../../Corpora/macOS/Features/TabBar/TabBar+Workspace.swift)
+   for the complete adapter (icons, sounds, previews, menus).
 
 ## Behavior and testing
 
-Pane identities, split geometry, minimum sizes, focus routing, zoom transitions, drag
-cancellation, shortcuts and sidebar behavior retain the original implementation.
-Focus is shown through the existing surface difference, with no new focus border.
-The baseline did not apply the `fadesInactivePanes` preference or an extra inactive-window
-fade; the package preserves that rendering. Window deactivation cancels header dragging.
-The host connects `preferences.playsSounds` to `ActionSoundPlayer.shared.isEnabled`
-when it wants the Interface Sounds preference to control ActionKit globally.
-Existing ActionKit macros describe preference actions; no additional macro is needed.
+- Pane identities, split geometry, minimum sizes, focus routing, zoom transitions, drag
+  cancellation, shortcuts and sidebar behavior retain the original implementation.
+- Focus shows through the existing surface difference — no new focus border.
+- `fadesInactivePanes` stays a visual no-op, matching the baseline.
+- Window deactivation cancels header dragging.
+- Host opt-in: connect `preferences.playsSounds` to `ActionSoundPlayer.shared.isEnabled`
+  when the Interface Sounds preference should control ActionKit globally.
+- ActionKit macros already describe preference actions; nothing extra to add.
 
 From the repository root:
 
-```sh
-rtk make generate
-rtk make build
-rtk make ios
-rtk make test
-rtk make test-ui
-```
-
-UI tests run in an isolated host and exercise real pointer/keyboard events. They require
-an unlocked macOS desktop with Xcode UI automation enabled. No Corpora user defaults are changed.
-Unit tests cover layout, saved representations, external-store writes and Boutique restoration.
+| Command | Does |
+|---|---|
+| `rtk make generate` | regenerate plugin sources |
+| `rtk make build` | Swift package build |
+| `rtk make ios` | iOS 26 platform build |
+| `rtk make test` | unit tests (layout, saved representations, external-store writes, Boutique restoration) |
+| `rtk make test-ui` | real pointer/keyboard tests — needs an unlocked macOS desktop with Xcode UI automation; touches no Corpora defaults |
 
 ## Source organization
 
-`WorkspaceCore/Models`, `Enums`, `Stores`, `Extensions`, and `Theme` hold shared behavior.
-`WorkspaceKit/Panes`, `Sidebar`, `Commands`, `Stores`, `Extensions`, `Theme`, and `Transitions`
-hold the macOS interface. Filenames follow TabBarKit's `View+`, `Model+`, `Store+`,
-`Enum+`, `Extension+`, and `Theme+` conventions. Implementation views remain internal;
-public entry points have explicit public initializers.
+| Module | Folders | Role |
+|---|---|---|
+| `WorkspaceCore` | `Models`, `Enums`, `Stores`, `Extensions`, `Theme` | shared behavior |
+| `WorkspaceKit` | `Panes`, `Sidebar`, `Commands`, `Stores`, `Extensions`, `Theme`, `Transitions` | macOS interface |
+
+- Filenames follow TabBarKit's suffix convention: `View+`, `Model+`, `Store+`, `Enum+`,
+  `Extension+`, `Theme+`.
+- Implementation views stay internal; consumer-facing types expose explicit
+  `public init`.
 
 
 ## Contributing
 
-Keep app content outside the package, use public initializers for consumer-facing views, and add tests beside the behavior they cover. [TabBarKit](https://github.com/emmanuel-defreitas/TabBarKit) supplies an optional toolbar companion.
+- Keep app content outside the package.
+- Consumer-facing views use explicit `public init`.
+- Add tests beside the behavior they cover.
+
+[TabBarKit](https://github.com/emmanuel-defreitas/TabBarKit) is the optional toolbar companion.
