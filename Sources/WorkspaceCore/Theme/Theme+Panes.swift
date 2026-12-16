@@ -76,10 +76,10 @@ public enum PaneTheme {
     /// The soft shadow under a pane's card, which lifts it off the well a little. It stays
     /// inside the gap between panes.
     public static func shadow(_ scheme: ColorScheme) -> Color {
-        .black.opacity(scheme == .dark ? 0.2 : 0.08)
+        .black.opacity(scheme == .dark ? 0.2 : 0.01)
     }
     /// How far the shadow spreads.
-    public static let shadowRadius: CGFloat = 2
+    public static let shadowRadius: CGFloat = 1
     /// How far the shadow sits below the card.
     public static let shadowOffset: CGFloat = 1
 
