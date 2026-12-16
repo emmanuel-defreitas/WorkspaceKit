@@ -39,7 +39,9 @@ struct SidebarTabGroupView: View {
                         .padding(.leading, SidebarTheme.contentInset)
                         // No animation of its own: the fold follows the controller's
                         // transaction, which is off under Reduce Motion.
-                        .transition(.move(edge: .top).combined(with: .opacity).animation(.bouncy))
+                        .transition(
+                            .move(edge: .top).combined(with: .blurReplace).combined(with: .opacity)
+                                .animation(.bouncy))
                 }
             }
             .frame(maxWidth: .infinity)
@@ -48,7 +50,6 @@ struct SidebarTabGroupView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(tab.title)
-        // .background(Color(nsColor: .textBackgroundColor), in: contentShape)
     }
 
     // MARK: - Header

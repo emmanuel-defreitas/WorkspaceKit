@@ -33,6 +33,7 @@ public struct SidebarView: View {
     @Environment(WorkspaceController.self) private var controller
     @Environment(WorkspacePreferences.self) private var preferences
     @Environment(\.ignoresSafeArea) private var ignoresSafeArea
+    @Environment(\.titlebarHeight) private var titleBarHeight
 
     /// True while the workspace on show has a pane to list.
     private var hasOutline: Bool { controller.tabs.contains { !$0.panes.isEmpty } }
@@ -40,40 +41,25 @@ public struct SidebarView: View {
     private var section: SidebarSection { hasOutline ? preferences.sidebarSection : .general }
 
     public var body: some View {
-        VStack(spacing: 0) {
-            sidebarHeader
+        VStack(spacing: SidebarTheme.groupIconSpacing) {
             if hasOutline {
+                Spacer(minLength: ignoresSafeArea ? titleBarHeight : 0)
                 sectionPicker
-                    .padding(SidebarTheme.contentInset)
+                    .padding(.top, SidebarTheme.contentInset)
             }
             switch section {
             case .general: general
             case .tabs: outline
             }
+
         }
+        .padding(.leading, SidebarTheme.contentInset)
+        .padding(.trailing, SidebarTheme.contentInset / 2)
         .safeAreaPadding(ignoresSafeArea ? .top : [])
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+
     }
 
-    /// The toggle beside the sections, or alone when the workspace has no panes yet.
-    private var sidebarHeader: some View {
-        HStack(spacing: SidebarTheme.chipTitleSpacing) {
-            Button {
-                WorkspaceAction.closePane.sound.play()
-                preferences.$isSidebarVisible.set(false)
-            } label: {
-                IconView(icon: icons.resolve(.sidebarToggle), side: SidebarTheme.closeIconSide, isBold: true)
-            }
-            .accessibilityLabel("Hide Sidebar")
-            .help("Hide Sidebar")
-            .frame(width: SidebarTheme.closeButtonSide, height: SidebarTheme.closeButtonSide)
-            .buttonBorderShape(.circle)
-            .buttonStyle(.accessoryBar)
-            .pointerStyle(.link)
-            Spacer(minLength: 0)
-        }
-        .padding([.horizontal, .top], SidebarTheme.contentInset)
-    }
 
     // MARK: - Sections
 
@@ -108,11 +94,11 @@ public struct SidebarView: View {
                     SidebarTabGroupView(tab: tab, workspace: controller.workspace, isWorkspaceShowing: true)
                 }
             }
-            .padding([.horizontal, .bottom], SidebarTheme.contentInset)
+            .padding([.bottom], SidebarTheme.contentInset)
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .padding(.top, ignoresSafeArea ? SidebarTheme.contentInset : 0)
+        //  .padding(.top, ignoresSafeArea ? SidebarTheme.contentInset : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
