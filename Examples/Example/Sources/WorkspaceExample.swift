@@ -30,15 +30,17 @@ struct ExampleApp: App {
                 // The stable pane ID is where the host keys document state.
                 PaneDocument(pane: pane)
             }
-            .ignoresSafeArea(edges: .top)
+            .ignoringSafeAreaForPanes()
             .environment(workspace)
             .environment(preferences)
+            .focusable(false)
             .frame(minWidth: 900, minHeight: 560)
             .containerBackground(.clear, for: .window)
         }
         .defaultSize(width: 1080, height: 680)
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
+
         .commands {
             PaneCommands(controller: workspace, preferences: preferences)
         }
