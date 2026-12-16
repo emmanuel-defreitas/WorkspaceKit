@@ -63,7 +63,7 @@ public struct WorkspaceView: View {
 
     public var body: some View {
         workspace
-            .background(container.fill(.ultraThickMaterial)
+            .background(container.fill(.thickMaterial)
                 .visible(if: preferences.isSidebarVisible, removeCompletely: true))
             .overlay(container.stroke(.foreground.opacity(0.2), lineWidth: 0.5)
                 .visible(if: preferences.isSidebarVisible))

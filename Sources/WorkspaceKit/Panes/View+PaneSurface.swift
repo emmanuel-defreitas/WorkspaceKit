@@ -36,9 +36,9 @@ public struct PaneSurfaceView<Content: View>: View {
 
         ZStack {
 
-            shape.fill(isFocused ? AnyShapeStyle(.bar) : AnyShapeStyle(.quinary))
+            shape.fill(.bar.opacity(isFocused || colorScheme == .dark ? 1 : 0.5))
                 .glassEffect(
-                    isFocused ? .regular.interactive(false) : .identity.interactive(false),
+                    isFocused ? .clear.interactive(false) : .identity.interactive(false),
                     in: shape
                 )
                 .glassEffectTransition(.matchedGeometry)
