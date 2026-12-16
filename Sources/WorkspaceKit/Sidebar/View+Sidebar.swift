@@ -90,6 +90,7 @@ public struct SidebarView: View {
             .frame(maxWidth: .infinity, alignment: .topLeading)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .padding(.top, ignoresSafeArea ? SidebarTheme.contentInset : 0)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
