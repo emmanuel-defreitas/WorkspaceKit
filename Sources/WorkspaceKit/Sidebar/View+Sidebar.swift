@@ -32,6 +32,7 @@ public struct SidebarView: View {
 
     @Environment(WorkspaceController.self) private var controller
     @Environment(WorkspacePreferences.self) private var preferences
+    @Environment(\.)
 
     /// True while the workspace on show has a pane to list.
     private var hasOutline: Bool { controller.tabs.contains { !$0.panes.isEmpty } }
