@@ -6,6 +6,7 @@ let project = Project(
     // show up in the example immediately.
     packages: [
         .package(path: "../.."),
+        .package(url: "https://github.com/krzysztofzablocki/Inject", from: "1.0.0"),
     ],
     settings: .settings(base: [
         "MARKETING_VERSION": "0.1.0",
@@ -22,11 +23,12 @@ let project = Project(
             bundleId: "co.exegia.WorkspaceKit.Example",
             deploymentTargets: .macOS("26.0"),
             infoPlist: .extendingDefault(with: [:]),
-            sources: ["Sources/**"],
+            buildableFolders: ["Sources"],
             dependencies: [
                 .package(product: "WorkspaceKit"),
                 .package(product: "WorkspaceCore"),
                 .package(product: "WorkspaceUI"),
+                .package(product: "Inject"),
             ]
         ),
     ]

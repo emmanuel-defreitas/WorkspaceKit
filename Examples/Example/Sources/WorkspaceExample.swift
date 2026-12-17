@@ -8,12 +8,17 @@ import WorkspaceUI
 import SFSymbols
 import SwiftUI
 import WorkspaceCore
+import Inject
 import WorkspaceKit
+import WorkspaceUI
 
 @main
 struct ExampleApp: App {
     @State private var preferences: WorkspacePreferences
     @State private var workspace: WorkspaceController
+
+    // Tracks whether the user pinned the window to the opposite appearance.
+    @State private var appOverridesAppearance = false
 
     init() {
         // Keep the example out of the host's saved workspace domain.
@@ -36,13 +41,24 @@ struct ExampleApp: App {
             .environment(preferences)
             .focusable(false)
             .frame(minWidth: 900, minHeight: 560)
-            .containerBackground(.background, for: .window)
+
+            .containerBackground(for: .window) {
+                workspaceBackground
+            }
+            .shadow(
+                color: preferences.isSidebarVisible ? .black.opacity(0.2) : .clear,
+                radius: preferences.isSidebarVisible ? 20 : 0
+            )
+
             .toolbar {
                 ToolbarItem {
                     sidebarButton
                 }
+                ToolbarItem {
+                    colorModeToggle
+                }
             }
-
+            .toolbarBackground(.hidden)
         }
         .defaultSize(width: 1080, height: 680)
         .windowStyle(.hiddenTitleBar)
@@ -52,6 +68,16 @@ struct ExampleApp: App {
             PaneCommands(controller: workspace, preferences: preferences)
         }
 
+    }
+
+    /// The window's material, animated as the sidebar appears and disappears.
+    @ViewBuilder
+    private var workspaceBackground: some View {
+        if preferences.isSidebarVisible {
+            Rectangle().fill(.regularMaterial)
+        } else {
+            Rectangle().fill(.clear)
+        }
     }
 
     /// The toggle beside the sections, or alone when the workspace has no panes yet.
@@ -67,9 +93,30 @@ struct ExampleApp: App {
             .buttonBorderShape(.circle)
             .pointerStyle(.link)
         }
+
+    // Mirrors the Control Center Dark Mode toggle: a half-filled circle that flips the
+    // window appearance. AppKit drives it, so SwiftUI environment colors follow it too.
+    private var colorModeToggle: some View {
+        Button {
+            let app = NSApplication.shared
+            let isDark = app.effectiveAppearance.name == NSAppearance.Name.darkAqua
+            withAnimation(.easeInOut(duration: 0.2)) { appOverridesAppearance.toggle() }
+            app.appearance = NSAppearance(named: isDark ? .aqua : .darkAqua)
+        } label: {
+            Image(systemName: "circle.lefthalf.filled")
+                .symbolColorRenderingMode(.flat)
+                .rotationEffect(.degrees(appOverridesAppearance ? 180 : 0))
+        }
+        .accessibilityLabel(appOverridesAppearance ? "Switch to Dark Mode" : "Switch to Light Mode")
+        .buttonBorderShape(.circle)
+        .buttonStyle(.borderedProminent)
+        .tint(appOverridesAppearance ? Color.primary : Color.primary.opacity(0.35))
+        .pointerStyle(.link)
+    }
 }
 
 private struct PaneDocument: View {
+    @ObserveInjection var inject
     let pane: Pane
 
     var body: some View {
@@ -93,5 +140,6 @@ private struct PaneDocument: View {
         .padding(.top, PaneTheme.headerHeight)
         .padding(SidebarTheme.contentInset)
         .accessibilityElement(children: .combine)
+        .enableInjection()
     }
 }
