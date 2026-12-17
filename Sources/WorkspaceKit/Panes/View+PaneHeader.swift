@@ -55,21 +55,24 @@ struct PaneHeaderView: View {
                     }
                 }
             }
-            .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
-            .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
-            .glassEffect(isPointerOnHeader ? .regular.interactive() : .identity, in: .buttonBorder)
-            .onHover { isPointerOnHeader = $0 }
-            Spacer(minLength: 4)
-            PaneControlsView(pane: pane, tab: tab)
+                .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
+                .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
+                .glassEffect(isPointerOnHeader ? .regular.interactive() : .identity, in: .buttonBorder)
+                .onHover { isPointerOnHeader = $0 }
+                .contentShape(.interaction, Rectangle())
+                .gesture(moveGesture, isEnabled: tab.canMovePanes)
+                .pointerStyle(pointerStyle)
+                if pushesTitleRight {
+                    Spacer(minLength: 0)
+                }
+            }
         }
         // .offset(y: lowersHeader ? PaneTheme.headerHoverOffset : 0)
+        .padding(.leading, leadingInset)
         .padding(.horizontal, PaneTheme.headerInset * 0.5)
         .padding(.vertical, PaneTheme.headerInset)
         .frame(height: PaneTheme.headerHeight)
-        .contentShape(.rect)
-        .pointerStyle(pointerStyle)
 
-        .gesture(moveGesture, isEnabled: tab.canMovePanes)
         .onChange(of: gestureActive) { _, active in
             if !active { finishGesture() }
         }

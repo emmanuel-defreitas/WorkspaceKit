@@ -49,9 +49,9 @@ public struct WorkspaceView: View {
     @Environment(\.appearsActive) private var appearsActive
     @Environment(\.paneContentStore) private var paneContentStore: PaneContentStore?
 
-    /// The pane content renderer passed to the convenience initializers, which body then
-    /// reads once and installs around the whole workspace.
-    @State private var workspacePaneContentStore: PaneContentStore?
+    /// The pane content renderer passed to the convenience initializers, which body
+    /// installs around the whole workspace.
+    private let workspacePaneContentStore: PaneContentStore?
 
     /// The sidebar's width while its edge is dragged. It's saved when the drag ends.
     @State private var liveSidebarWidth: Double?
@@ -65,6 +65,7 @@ public struct WorkspaceView: View {
         workspace
             .background(container.fill(.thickMaterial)
                 .visible(if: preferences.isSidebarVisible, removeCompletely: true))
+            // Border only while the sidebar is shown; the pane glass has its own edge.
             .overlay(container.stroke(.foreground.opacity(0.2), lineWidth: 0.5)
                 .visible(if: preferences.isSidebarVisible))
             .coordinateSpace(.named(Self.space))

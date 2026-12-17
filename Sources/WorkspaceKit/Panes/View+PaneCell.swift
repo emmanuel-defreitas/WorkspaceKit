@@ -27,6 +27,8 @@ struct PaneCellView: View {
     @Environment(WorkspaceController.self) private var controller
     @Environment(WorkspacePreferences.self) private var preferences
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.ignoresSafeArea) private var ignoresSafeArea
+    @Environment(\.toolbarHeight) private var toolbarHeight
     @State private var isHovered = false
 
     private var isFocused: Bool { tab.focusedPaneID == pane.id }

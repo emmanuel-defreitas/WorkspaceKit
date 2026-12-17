@@ -6,3 +6,6 @@ xcuserdata/
 /ExampleDerivedData/
 /Examples/**/*.xcworkspace/
 .openidea/
+/buildServer.json
+/Workspace.xcworkspace/
+Vendor/

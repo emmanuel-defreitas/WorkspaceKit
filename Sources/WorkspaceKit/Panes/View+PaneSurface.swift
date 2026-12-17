@@ -31,12 +31,20 @@ public struct PaneSurfaceView<Content: View>: View {
     private let id = UUID()
 
 
+    /// What an unfocused pane is made of: thin material when the sidebar is closed and
+    /// the pane touches the window edge, otherwise the standard shaded bar.
+    private var surfaceStyle: AnyShapeStyle {
+        if isFocused { return AnyShapeStyle(.bar.opacity(1)) }
+        if !preferences.isSidebarVisible { return AnyShapeStyle(.thinMaterial) }
+        return AnyShapeStyle(.bar.opacity(colorScheme == .dark ? 1 : 0.5))
+    }
+
     public var body: some View {
         let shape = PaneTheme.shape
 
         ZStack {
 
-            shape.fill(.bar.opacity(isFocused || colorScheme == .dark ? 1 : 0.5))
+            shape.fill(surfaceStyle)
                 .glassEffect(
                     isFocused ? .clear.interactive(false) : .identity.interactive(false),
                     in: shape
