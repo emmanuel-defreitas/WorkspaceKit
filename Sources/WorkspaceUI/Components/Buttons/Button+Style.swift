@@ -124,3 +124,71 @@ private struct ButtonViewBody: View {
         return idle
     }
 }
+
+/// Applies a ``PanelControlButtonStyle``'s style, variant and size to a SwiftUI `Button`.
+public struct PanelControlButtonStyle<S: InsettableShape, F: ShapeStyle>: ButtonStyle {
+    private  let role: PaneControlButtonRole
+    private let shape: S
+    private let fill: F?
+    private let iconOverride: Icon?
+
+    @Environment(\.isPanelControlGroupHovered) private var isGroupHovered
+    @Environment(\.controlActiveState) private var controlActiveState
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isIndividuallyHovered = false
+
+    public init(
+        role: PaneControlButtonRole = .none,
+        in shape: S = Circle(),
+        fill: F? = nil,
+        icon: Icon? = nil
+    ) {
+        self.role = role
+        self.shape = shape
+        self.fill = fill
+        self.iconOverride = icon
+    }
+
+    private var showIcon: Bool {
+        isEnabled && (isGroupHovered || isIndividuallyHovered)
+    }
+
+    private var isWindowActive: Bool {
+        controlActiveState == .key || isGroupHovered || isIndividuallyHovered
+    }
+
+    public func makeBody(configuration: Configuration) -> some View {
+        ZStack {
+                // Base fill (custom ShapeStyle if provided, otherwise role color)
+            if let fill, isWindowActive && isEnabled {
+                shape.fill(fill)
+            } else {
+                shape.fill(activeBackgroundColor)
+            }
+
+                // Subtle inner border matching native macOS controls
+            shape
+                .strokeBorder(Color.black.opacity(0.18), lineWidth: 0.5)
+
+                // Hover glyph
+            if let symbolName = iconOverride?.name {
+                Image(systemName: symbolName)
+                    .font(.system(size: 7.5, weight: .heavy))
+                    .foregroundStyle(Color.black.opacity(0.65))
+                    .opacity(showIcon ? 1 : 0)
+            }
+        }
+        .frame(width: 12, height: 12)
+        .brightness(configuration.isPressed ? -0.15 : 0)
+        .contentShape(shape)
+        .onHover { isIndividuallyHovered = $0 }
+    }
+
+    private var activeBackgroundColor: Color {
+        guard isEnabled else {
+            return Color(nsColor: .systemGray).opacity(0.25)
+        }
+        return isWindowActive ? role.defaultColor : Color(nsColor: .systemGray).opacity(0.35)
+    }
+}
+

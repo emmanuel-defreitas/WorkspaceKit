@@ -37,15 +37,19 @@ struct PaneControlsView: View {
                 ButtonView(
                     icon: icons.resolve(isZoomed ? .restoreLayout : .zoomPane),
                     label: isZoomed ? "Restore Layout" : "Zoom Pane",
-                    size: .small,
+                    size: .mini,
                     sound: WorkspaceAction.zoomPane.sound
                 ) {
                     controller.toggleZoom(pane.id)
                 }
+                .symbolVariant(.circle)
+               // .symbolVariant(.fill)
+                .symbolColorRenderingMode(.gradient)
+                .symbolRenderingMode(.hierarchical)
             }
             ButtonView(
-                icon: .symbol(.xmarkCircleFill), label: "Close Pane", iconVariant: .duotone,
-                size: .small, sound: WorkspaceAction.closePane.sound
+                icon: icons.resolve(.close), label: "Close Pane", iconVariant: .duotone,
+                size: .mini, sound: WorkspaceAction.closePane.sound
             ) {
                 controller.closePane(pane.id)
             }

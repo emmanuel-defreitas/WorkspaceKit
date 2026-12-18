@@ -103,7 +103,7 @@ public extension View {
     ///     // Somewhere deeper:
     ///     @Environment(\.ignoresSafeArea) private var ignoresSafeArea
     /// Extends content into the titlebar and injects live titlebar metrics into EnvironmentValues.
-    public func ignoresSafeArea(_ regions: SafeAreaRegions) -> some View {
+    func ignoresSafeArea(_ regions: SafeAreaRegions) -> some View {
         if regions == .toolbar {
             return modifier(TitlebarMeasurementModifier())
         }

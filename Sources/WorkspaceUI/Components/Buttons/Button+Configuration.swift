@@ -38,6 +38,7 @@ public extension ButtonView {
 
     /// Metrics of the button.
     enum Size: CaseIterable {
+        case mini
         case small
         case medium
         case large
@@ -56,6 +57,7 @@ public extension ButtonView.Size {
 
     var font: Font {
         switch self {
+                case .mini: .caption
         case .small: .subheadline
         case .medium: .body
         case .large: .title3
@@ -65,6 +67,7 @@ public extension ButtonView.Size {
     /// Width and height of the button's icon.
     var iconSide: CGFloat {
         switch self {
+                case .mini: 10
         case .small: 14
         case .medium: 16
         case .large: 20
@@ -74,6 +77,7 @@ public extension ButtonView.Size {
     /// Fixed height of the control; icon-only styles use this for width as well.
     var controlHeight: CGFloat {
         switch self {
+                case .mini: 24
         case .small: 24
         case .medium: 32
         case .large: 40
@@ -83,6 +87,7 @@ public extension ButtonView.Size {
     /// Width and height of a `vertical` button, which fits the icon and one line of label.
     var verticalSide: CGFloat {
         switch self {
+                case .mini: 32
         case .small: 40
         case .medium: 48
         case .large: 56
@@ -94,6 +99,7 @@ public extension ButtonView.Size {
 
     var horizontalPadding: CGFloat {
         switch self {
+                case .mini: 7
         case .small: 8
         case .medium: 12
         case .large: 16
@@ -102,6 +108,8 @@ public extension ButtonView.Size {
 
     var cornerRadius: CGFloat {
         switch self {
+                case .mini: 8
+
         case .small: 10
         case .medium: 14
         case .large: 16
@@ -110,6 +118,7 @@ public extension ButtonView.Size {
 
     var iconSpacing: CGFloat {
         switch self {
+                case .mini: 2
         case .small: 4
         case .medium: 6
         case .large: 8

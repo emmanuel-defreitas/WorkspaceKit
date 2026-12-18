@@ -62,17 +62,19 @@ struct PaneHeaderView: View {
                 .contentShape(.interaction, Rectangle())
                 .gesture(moveGesture, isEnabled: tab.canMovePanes)
                 .pointerStyle(pointerStyle)
-                if pushesTitleRight {
-                    Spacer(minLength: 0)
-                }
-            }
+
+            .onHover { isPointerOnHeader = $0 }
+            .contentShape(.interaction, Rectangle())
+            .gesture(moveGesture, isEnabled: tab.canMovePanes)
+            .pointerStyle(pointerStyle)
+
+                Spacer(minLength: 0)
+            
+            PaneControlsView(pane: pane, tab: tab)
         }
-        // .offset(y: lowersHeader ? PaneTheme.headerHoverOffset : 0)
-        .padding(.leading, leadingInset)
         .padding(.horizontal, PaneTheme.headerInset * 0.5)
         .padding(.vertical, PaneTheme.headerInset)
         .frame(height: PaneTheme.headerHeight)
-
         .onChange(of: gestureActive) { _, active in
             if !active { finishGesture() }
         }

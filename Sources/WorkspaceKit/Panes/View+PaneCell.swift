@@ -28,7 +28,7 @@ struct PaneCellView: View {
     @Environment(WorkspacePreferences.self) private var preferences
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.ignoresSafeArea) private var ignoresSafeArea
-    @Environment(\.toolbarHeight) private var toolbarHeight
+    //@Environment(\.toolbarHeight) private var toolbarHeight
     @State private var isHovered = false
 
     private var isFocused: Bool { tab.focusedPaneID == pane.id }
@@ -50,7 +50,6 @@ struct PaneCellView: View {
         PaneSurfaceView(isFocused: isFocused, namespace: namespace) {
             PaneContentView(pane: pane)
         }
-
         .overlay(alignment: .top) {
             // Kept while dragging, since the drag belongs to the header.
             ZStack {

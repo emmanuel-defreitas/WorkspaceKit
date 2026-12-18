@@ -155,6 +155,7 @@ public struct ButtonView: View {
     private var glyph: some View {
         if let icon {
             IconView(icon: icon, variant: iconVariant, side: size.iconSide, playWhen: presses)
+                .fontWeight(.bold)
         }
     }
 
