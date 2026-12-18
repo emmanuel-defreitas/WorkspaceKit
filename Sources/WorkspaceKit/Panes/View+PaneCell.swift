@@ -5,6 +5,7 @@
 //  Created by Emmanuel De Freitas on 11/29/26.
 //
 
+import WorkspaceUI
 import WorkspaceCore
 import SwiftUI
 
@@ -19,6 +20,8 @@ struct PaneCellView: View {
     let pane: Pane
     let namespace: Namespace.ID
     let tab: WorkspaceTab
+    /// True while the pane sits at the very top-leading of the layout, or fills it zoomed.
+    let isTopLeading: Bool
     /// The drag in progress, shared with ``PanesView``.
     @Binding var drag: PaneDrag?
     /// Called when a drag by this pane's header ends.
@@ -52,7 +55,7 @@ struct PaneCellView: View {
         }
         .overlay(alignment: .top) {
             // Kept while dragging, since the drag belongs to the header.
-            ZStack {
+            ZStack(alignment: .top) {
                 if showHeaders {
                     header
                         .transition(
@@ -61,7 +64,9 @@ struct PaneCellView: View {
                                 : .move(edge: .top).combined(with: .opacity).animation(.bouncy))
                 }
             }
-            .frame(height: PaneTheme.headerHeight)
+            // Clipped at the pane's top edge, so the header slides in from under it, with
+            // room below the strip for the controls' split flyout to show in full.
+            .frame(height: PaneTheme.headerHeight + PaneControlTheme.flyoutRoom, alignment: .top)
             .clipped()
         }
         .background(isDragging ? PaneTheme.liftBackground : Color.clear, in: PaneTheme.shape)
@@ -91,6 +96,7 @@ struct PaneCellView: View {
         PaneHeaderView(
             pane: pane,
             tab: tab,
+            isTopLeading: isTopLeading,
             showsControls: isHovered || isDragging,
             lowersHeader: preferences.headerVisibility == .always && isHovered && !reduceMotion,
             drag: $drag,

@@ -10,13 +10,15 @@ import WorkspaceUI
 import WorkspaceCore
 import SwiftUI
 
-/// The buttons at the trailing end of a pane's header: split right, split down, zoom, close.
+/// The window-style lights at the trailing end of a pane's header (``PaneWindowControls``).
 ///
-/// - A split button is disabled while a new pane wouldn't fit on that side: the tab is at its
-///   limit, or a pane would end up too small (``WorkspaceController/canSplit(_:toward:)``).
-/// - The split buttons draw two panes with the new one filled in: columns for Split Right,
-///   rows for Split Down.
-/// - Each button plays the sound of its action (``WorkspaceAction``).
+/// - The green light zooms the pane and back, and offers Split Right and Split Down in a
+///   flyout while the pointer rests on it. A pane alone in its tab can't zoom, so its green
+///   light only offers the splits.
+/// - A split is dimmed while a new pane wouldn't fit on that side: the tab is at its limit,
+///   or a pane would end up too small (``WorkspaceController/canSplit(_:toward:)``).
+/// - The red light closes the pane.
+/// - Each light plays the sound of its action (``WorkspaceAction``).
 struct PaneControlsView: View {
     @Environment(\.workspaceIcons) private var icons
 
@@ -26,52 +28,34 @@ struct PaneControlsView: View {
     @Environment(WorkspaceController.self) private var controller
 
     var body: some View {
-        let isZoomed = tab.zoomedPaneID == pane.id
-
-        HStack(spacing: 0) {
-            if !isZoomed {
-                split(.right, icon: .splitColumns, label: "Split Right")
-                split(.bottom, icon: .splitRows, label: "Split Down")
-            }
-            if tab.canZoom {
-                ButtonView(
-                    icon: icons.resolve(isZoomed ? .restoreLayout : .zoomPane),
-                    label: isZoomed ? "Restore Layout" : "Zoom Pane",
-                    size: .mini,
-                    sound: WorkspaceAction.zoomPane.sound
-                ) {
-                    controller.toggleZoom(pane.id)
-                }
-                .symbolVariant(.circle)
-               // .symbolVariant(.fill)
-                .symbolColorRenderingMode(.gradient)
-                .symbolRenderingMode(.hierarchical)
-            }
-            ButtonView(
-                icon: icons.resolve(.close), label: "Close Pane", iconVariant: .duotone,
-                size: .mini, sound: WorkspaceAction.closePane.sound
-            ) {
+        PaneWindowControls(
+            isZoomed: tab.zoomedPaneID == pane.id,
+            canZoom: tab.canZoom,
+            splits: [
+                split(.right, icon: .splitColumns),
+                split(.bottom, icon: .splitRows),
+            ],
+            onZoom: {
+                WorkspaceAction.zoomPane.sound.play()
+                controller.toggleZoom(pane.id)
+            },
+            onClose: {
+                WorkspaceAction.closePane.sound.play()
                 controller.closePane(pane.id)
             }
-            .symbolVariant(.fill)
-            .symbolColorRenderingMode(.gradient)
-            .symbolRenderingMode(.hierarchical)
-        }
-        .animation(.interactiveSpring, value: isZoomed)
-
+        )
     }
 
-    /// A button that opens a pane on one side of this one.
-    private func split(_ edge: PaneEdge, icon: Icon, label: String) -> some View {
-        ButtonView(
+    /// The split toward one side of this pane: columns stand for right, rows for down.
+    private func split(_ edge: PaneEdge, icon: Icon) -> PaneSplitOption {
+        let action = WorkspaceAction.split(edge)
+        return PaneSplitOption(
             icon: icons.resolve(icon),
-            label: label,
-            iconVariant: .tonal,
-            size: .small,
-            sound: WorkspaceAction.split(edge).sound
+            label: String(localized: action.title),
+            isEnabled: controller.canSplit(pane.id, toward: edge)
         ) {
+            action.sound.play()
             controller.splitPane(pane.id, toward: edge)
         }
-        .disabled(!controller.canSplit(pane.id, toward: edge))
     }
 }

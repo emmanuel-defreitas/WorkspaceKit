@@ -7,86 +7,116 @@
 
 import SwiftUI
 
-    // Default Shape = Circle, Default Fill = AnyShapeStyle (nil -> uses role color)
-extension PanelControlButtonStyle where S == Circle, F == AnyShapeStyle {
+// MARK: - Circle
+
+extension PanelControlButtonStyle where ControlShape == Circle {
+
+    /// A round light in its role's color.
     public init(
+        _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
+        isExpanded: Bool = false,
         icon: Icon? = nil
     ) {
-        self.init(role: role, in: Circle(), fill: nil, icon: icon)
+        self.init(highlight, role: role, in: Circle(), fill: nil, isExpanded: isExpanded, icon: icon)
     }
 
-    public init<CustomFill: ShapeStyle>(
+    /// A round light in a fill of its own, such as `.blue.gradient`.
+    public init(
+        _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
-        fill: CustomFill,
+        fill: some ShapeStyle,
+        isExpanded: Bool = false,
         icon: Icon? = nil
     ) {
-        self.init(role: role, in: Circle(), fill: AnyShapeStyle(fill), icon: icon)
+        self.init(highlight, role: role, in: Circle(), fill: AnyShapeStyle(fill), isExpanded: isExpanded, icon: icon)
     }
 }
 
-    // Custom Shape, Default Fill = nil (uses role color)
-extension PanelControlButtonStyle where F == AnyShapeStyle {
+// MARK: - Custom shape
+
+extension PanelControlButtonStyle {
+
+    /// A light of a given shape in its role's color.
     public init(
+        _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
-        in shape: S,
+        in shape: ControlShape,
+        isExpanded: Bool = false,
         icon: Icon? = nil
     ) {
-        self.init(role: role, in: shape, fill: nil, icon: icon)
+        self.init(highlight, role: role, in: shape, fill: nil, isExpanded: isExpanded, icon: icon)
     }
 
+    /// A light of a given shape in a fill of its own.
     public init(
+        _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
-        in shape: S,
-        fill: F,
+        in shape: ControlShape,
+        fill: some ShapeStyle,
+        isExpanded: Bool = false,
         icon: Icon? = nil
     ) {
-        // Pass as `F?` so this forwards to the designated init instead of recursing.
-        self.init(role: role, in: shape, fill: fill as F?, icon: icon)
+        self.init(highlight, role: role, in: shape, fill: AnyShapeStyle(fill), isExpanded: isExpanded, icon: icon)
     }
 }
 
-    // String-literal ergonomics for `icon`
-extension Icon: ExpressibleByStringLiteral {
-    public init(stringLiteral value: String) {
-        self = .symbol(.init(title: value, releaseInfo: .init(iOS: 27.0, macOS: 27.0, tvOS: 27.0, watchOS: 27.0, visionOS: 27.0)))
+// MARK: - `.buttonStyle(.trafficLight(...))`
+
+extension ButtonStyle where Self == PanelControlButtonStyle<Circle> {
+
+    /// A round traffic light in its role's color: gray for `none`, red with an X for
+    /// `close`, green with arrows for `resize`. The arrows reverse while `isExpanded`.
+    ///
+    /// ```swift
+    /// Button("Close Pane") { close() }
+    ///     .buttonStyle(.trafficLight(role: .close))
+    /// Button("Zoom Pane") { zoom() }
+    ///     .buttonStyle(.trafficLight(.onHover, role: .resize, isExpanded: isZoomed))
+    /// ```
+    public static func trafficLight(
+        _ highlight: PaneControlHighlight = .always,
+        role: PaneControlButtonRole = .none,
+        isExpanded: Bool = false,
+        icon: Icon? = nil
+    ) -> Self {
+        PanelControlButtonStyle(highlight, role: role, isExpanded: isExpanded, icon: icon)
+    }
+
+    /// A round traffic light in a fill of its own, such as `.blue.gradient`.
+    public static func trafficLight(
+        _ highlight: PaneControlHighlight = .always,
+        role: PaneControlButtonRole = .none,
+        fill: some ShapeStyle,
+        isExpanded: Bool = false,
+        icon: Icon? = nil
+    ) -> Self {
+        PanelControlButtonStyle(highlight, role: role, fill: fill, isExpanded: isExpanded, icon: icon)
     }
 }
 
 extension ButtonStyle {
-        /// Default circular traffic light style with an optional role and icon override.
-    public static func trafficLight(
+
+    /// A traffic light of a given shape, such as `RoundedRectangle(cornerRadius: 3)`.
+    public static func trafficLight<ControlShape: InsettableShape>(
+        _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
+        in shape: ControlShape,
+        isExpanded: Bool = false,
         icon: Icon? = nil
-    ) -> PanelControlButtonStyle<Circle, AnyShapeStyle> where Self == PanelControlButtonStyle<Circle, AnyShapeStyle> {
-        PanelControlButtonStyle(role: role, icon: icon)
+    ) -> Self where Self == PanelControlButtonStyle<ControlShape> {
+        PanelControlButtonStyle(highlight, role: role, in: shape, isExpanded: isExpanded, icon: icon)
     }
 
-        /// Circular traffic light style with a custom `ShapeStyle` fill (e.g., `.blue.gradient` or `Color.purple`).
-    public static func trafficLight<CustomFill: ShapeStyle>(
+    /// A traffic light of a given shape in a fill of its own.
+    public static func trafficLight<ControlShape: InsettableShape>(
+        _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
-        in fill: CustomFill,
+        in shape: ControlShape,
+        fill: some ShapeStyle,
+        isExpanded: Bool = false,
         icon: Icon? = nil
-    ) -> PanelControlButtonStyle<Circle, AnyShapeStyle> where Self == PanelControlButtonStyle<Circle, AnyShapeStyle> {
-        PanelControlButtonStyle(role: role, in: fill, icon: icon)
-    }
-
-        /// Traffic light style with a custom `InsettableShape` (e.g., `RoundedRectangle(cornerRadius: 3)`).
-    public static func trafficLight<CustomShape: InsettableShape>(
-        role: PaneControlButtonRole = .none,
-        in shape: CustomShape,
-        icon: Icon? = nil
-    ) -> PanelControlButtonStyle<CustomShape, AnyShapeStyle> where Self == PanelControlButtonStyle<CustomShape, AnyShapeStyle> {
-        PanelControlButtonStyle(role: role, in: shape, icon: icon)
-    }
-
-        /// Traffic light style with both a custom `InsettableShape` and a custom `ShapeStyle` fill.
-    public static func trafficLight<CustomShape: InsettableShape, CustomFill: ShapeStyle>(
-        role: PaneControlButtonRole = .none,
-        in shape: CustomShape,
-        fill: CustomFill,
-        icon: Icon? = nil
-    ) -> PanelControlButtonStyle<CustomShape, AnyShapeStyle> where Self == PanelControlButtonStyle<CustomShape, AnyShapeStyle> {
-        PanelControlButtonStyle(role: role, in: shape, fill: fill, icon: icon)
+    ) -> Self where Self == PanelControlButtonStyle<ControlShape> {
+        PanelControlButtonStyle(highlight, role: role, in: shape, fill: fill, isExpanded: isExpanded, icon: icon)
     }
 }

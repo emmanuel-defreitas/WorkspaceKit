@@ -125,70 +125,104 @@ private struct ButtonViewBody: View {
     }
 }
 
-/// Applies a ``PanelControlButtonStyle``'s style, variant and size to a SwiftUI `Button`.
-public struct PanelControlButtonStyle<S: InsettableShape, F: ShapeStyle>: ButtonStyle {
-    private  let role: PaneControlButtonRole
-    private let shape: S
-    private let fill: F?
-    private let iconOverride: Icon?
+/// Draws a `Button` as one window-style light, the size of the window's own traffic lights.
+///
+/// The button's label isn't drawn: the light's role picks its color and its glyph. Name the
+/// button with `accessibilityLabel` and `help`. Apply it as `.buttonStyle(.trafficLight(...))`.
+///
+/// - With ``PaneControlHighlight/always`` the light wears its color whenever the window is
+///   in front, and shows its glyph on hover, as the window's controls do.
+/// - With ``PaneControlHighlight/onHover`` it's a gray dot at rest, and takes its color and
+///   glyph together on hover.
+/// - Hover over a group of lights wrapped in ``View/panelControlGroup()`` lights them all.
+public struct PanelControlButtonStyle<ControlShape: InsettableShape>: ButtonStyle {
+    let highlight: PaneControlHighlight
+    let role: PaneControlButtonRole
+    let shape: ControlShape
+    /// Stands in for the role's color while lit. `nil` takes the role's color.
+    let fill: AnyShapeStyle?
+    /// Reverses the `resize` role's arrows.
+    let isExpanded: Bool
+    /// Stands in for the role's glyph. `nil` takes the role's glyph.
+    let icon: Icon?
 
-    @Environment(\.isPanelControlGroupHovered) private var isGroupHovered
-    @Environment(\.controlActiveState) private var controlActiveState
-    @Environment(\.isEnabled) private var isEnabled
-    @State private var isIndividuallyHovered = false
-
+    /// Creates the style. The convenience initializers in `ButtonStyle+PanelControl.swift`
+    /// fill in the circle and the fill.
     public init(
+        _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
-        in shape: S = Circle(),
-        fill: F? = nil,
+        in shape: ControlShape,
+        fill: AnyShapeStyle?,
+        isExpanded: Bool = false,
         icon: Icon? = nil
     ) {
+        self.highlight = highlight
         self.role = role
         self.shape = shape
         self.fill = fill
-        self.iconOverride = icon
-    }
-
-    private var showIcon: Bool {
-        isEnabled && (isGroupHovered || isIndividuallyHovered)
-    }
-
-    private var isWindowActive: Bool {
-        controlActiveState == .key || isGroupHovered || isIndividuallyHovered
+        self.isExpanded = isExpanded
+        self.icon = icon
     }
 
     public func makeBody(configuration: Configuration) -> some View {
+        PanelControlBody(configuration: configuration, style: self)
+    }
+}
+
+/// Resolves one light's color and glyph for the current render.
+///
+/// Split out of ``PanelControlButtonStyle`` so it can own hover state via `@State`.
+private struct PanelControlBody<ControlShape: InsettableShape>: View {
+    let configuration: ButtonStyle.Configuration
+    let style: PanelControlButtonStyle<ControlShape>
+
+    @Environment(\.isPanelControlGroupHovered) private var isGroupHovered
+    @Environment(\.appearsActive) private var appearsActive
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovered = false
+
+    var body: some View {
         ZStack {
-                // Base fill (custom ShapeStyle if provided, otherwise role color)
-            if let fill, isWindowActive && isEnabled {
-                shape.fill(fill)
-            } else {
-                shape.fill(activeBackgroundColor)
-            }
-
-                // Subtle inner border matching native macOS controls
-            shape
-                .strokeBorder(Color.black.opacity(0.18), lineWidth: 0.5)
-
-                // Hover glyph
-            if let symbolName = iconOverride?.name {
-                Image(systemName: symbolName)
-                    .font(.system(size: 7.5, weight: .heavy))
-                    .foregroundStyle(Color.black.opacity(0.65))
-                    .opacity(showIcon ? 1 : 0)
+            style.shape.fill(fill)
+            // The hairline inside the edge, as on the window's controls.
+            style.shape.strokeBorder(PaneControlTheme.strokeColor, lineWidth: 0.5)
+            if let glyph {
+                Image(systemName: glyph.name)
+                    .font(.system(size: PaneControlTheme.glyphSize, weight: .heavy))
+                    .foregroundStyle(PaneControlTheme.glyphColor)
+                    .opacity(showsGlyph ? 1 : 0)
             }
         }
-        .frame(width: 12, height: 12)
+        .frame(width: PaneControlTheme.side, height: PaneControlTheme.side)
         .brightness(configuration.isPressed ? -0.15 : 0)
-        .contentShape(shape)
-        .onHover { isIndividuallyHovered = $0 }
+        // A little room around the light, so it's easy to hit.
+        .padding(PaneControlTheme.hitInset)
+        .contentShape(.rect)
+        .animation(PaneControlTheme.hoverAnimation, value: isLit)
+        .animation(PaneControlTheme.hoverAnimation, value: showsGlyph)
+        .onHover { isHovered = $0 }
     }
 
-    private var activeBackgroundColor: Color {
-        guard isEnabled else {
-            return Color(nsColor: .systemGray).opacity(0.25)
+    /// True while the pointer is on this light or on its group.
+    private var isPointerOn: Bool { isGroupHovered || isHovered }
+
+    /// True while the light wears its color instead of the resting gray.
+    private var isLit: Bool {
+        guard isEnabled else { return false }
+        switch style.highlight {
+        case .always: return appearsActive || isPointerOn
+        case .onHover: return isPointerOn
         }
-        return isWindowActive ? role.defaultColor : Color(nsColor: .systemGray).opacity(0.35)
+    }
+
+    private var showsGlyph: Bool { isEnabled && isPointerOn }
+
+    private var glyph: Icon? { style.icon ?? style.role.icon(isExpanded: style.isExpanded) }
+
+    private var fill: AnyShapeStyle {
+        guard isEnabled else { return AnyShapeStyle(PaneControlTheme.disabledColor) }
+        guard isLit else { return AnyShapeStyle(PaneControlTheme.restingColor) }
+        return style.fill ?? AnyShapeStyle(style.role.color)
     }
 }
 

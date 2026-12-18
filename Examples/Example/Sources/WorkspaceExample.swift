@@ -24,9 +24,10 @@ struct ExampleApp: App {
         let defaults = UserDefaults(suiteName: "co.exegia.WorkspaceKit.Example.state")!
         defaults.removePersistentDomain(forName: "co.exegia.WorkspaceKit.Example.state")
         let preferences = WorkspacePreferences(storage: defaults)
-        // The example draws its own pane headers (a title that can center, and
-        // window-style controls), so the kit's headers take the run off here.
-        preferences.$headerVisibility.set(.hidden)
+        // The kit's own headers: a title on glass while hovered or dragged, centered on the
+        // leading pane while the sidebar is closed, and window-style controls. Kept on show
+        // so the demo's controls are always at hand; Panes → Pane Headers changes it.
+        preferences.$headerVisibility.set(.always)
         _preferences = State(initialValue: preferences)
         _workspace = State(initialValue: WorkspaceController(preferences: preferences, storage: defaults))
     }
@@ -46,6 +47,9 @@ struct ExampleApp: App {
             .containerBackground(for: .window) {
                 workspaceBackground
             }
+            // Demo only: the window's own background, border and shadow go while the
+            // sidebar is closed, so the panes float on their own.
+            .background { WindowChrome(isBare: !preferences.isSidebarVisible) }
             .shadow(
                 color: preferences.isSidebarVisible ? .black.opacity(0.2) : .clear,
                 radius: preferences.isSidebarVisible ? 20 : 0
@@ -71,13 +75,14 @@ struct ExampleApp: App {
 
     }
 
-    /// The window's material, animated as the sidebar appears and disappears.
+    /// The window's material while the sidebar is shown; nothing at all while it's closed,
+    /// so the panes sit straight on the desktop.
     @ViewBuilder
     private var workspaceBackground: some View {
         if preferences.isSidebarVisible {
             Rectangle().fill(.regularMaterial)
         } else {
-            WindowCanvas()
+            Color.clear
         }
     }
 
@@ -98,14 +103,38 @@ struct ExampleApp: App {
 
 }
 
-/// The canvas the workspace sits on. While the sidebar is closed the panes fill the
-/// window edge to edge, so the canvas takes the panes' own surface color, and nothing
-/// of the window's border or shadow shows through the gaps between them.
-private struct WindowCanvas: View {
-    @Environment(\.colorScheme) private var colorScheme
+/// Strips the window down to its content while `isBare`: no background, no border, no
+/// shadow. The panes then fill the window edge to edge on their own. Demo only: the kit
+/// leaves the window to its host.
+private struct WindowChrome: NSViewRepresentable {
+    let isBare: Bool
 
-    var body: some View {
-        Rectangle().fill(PaneTheme.surfaceColor(for: colorScheme))
+    func makeNSView(context: Context) -> WindowChromeView {
+        WindowChromeView()
+    }
+
+    func updateNSView(_ view: WindowChromeView, context: Context) {
+        view.isBare = isBare
+    }
+}
+
+/// Applies the chrome once it has a window, and again each time `isBare` changes.
+private final class WindowChromeView: NSView {
+    var isBare = false {
+        didSet { apply() }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        apply()
+    }
+
+    private func apply() {
+        guard let window else { return }
+        window.isOpaque = !isBare
+        window.backgroundColor = isBare ? .clear : .windowBackgroundColor
+        window.hasShadow = !isBare
+        window.invalidateShadow()
     }
 }
 
@@ -239,252 +268,10 @@ private struct PaneDocument: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // Clear of the kit's header strip along the pane's top edge.
         .padding(.top, PaneTheme.headerHeight)
         .padding(SidebarTheme.contentInset)
-        .overlay(alignment: .top) {
-            PaneTitleBar(pane: pane)
-        }
         .accessibilityElement(children: .contain)
         .enableInjection()
-    }
-}
-
-/// The example's own pane header: the pane's title, and its window-style controls at the
-/// trailing edge. While the pane leads the workspace and the sidebar is closed, the
-/// window's traffic lights and toolbar share the header's leading corner, so the title
-/// moves to its middle for the while.
-private struct PaneTitleBar: View {
-    @Environment(WorkspaceController.self) private var controller
-    @Environment(WorkspacePreferences.self) private var preferences
-
-    let pane: Pane
-
-    private var tab: WorkspaceTab? { controller.selectedTab }
-
-    var body: some View {
-        ZStack {
-            title
-                .frame(maxWidth: .infinity, alignment: centersTitle ? .center : .leading)
-            HStack {
-                Spacer(minLength: 0)
-                if let tab {
-                    PaneTrafficLights(pane: pane, tab: tab)
-                }
-            }
-        }
-        .padding(.horizontal, PaneTheme.headerInset * 0.5)
-        .frame(height: PaneTheme.headerHeight)
-    }
-
-    private var centersTitle: Bool {
-        isTopLeading && !preferences.isSidebarVisible
-    }
-
-    /// True while the pane sits at the very top-leading of the workspace's layout.
-    private var isTopLeading: Bool {
-        guard let frame = tab?.layout.unitFrames()[pane.id] else { return false }
-        return abs(frame.minX) < 0.001 && abs(frame.minY) < 0.001
-    }
-
-    private var title: some View {
-        HStack(spacing: PaneTheme.headerTitleSpacing) {
-            Image(systemName: pane.displayIcon.symbol)
-                .font(.system(size: PaneTheme.iconSide))
-                .foregroundStyle(.secondary)
-            Text(pane.title)
-                .font(.body)
-                .fontWeight(.semibold)
-                .lineLimit(1)
-        }
-    }
-}
-
-/// The pane's window-style controls, sized like the window's own traffic lights. At rest
-/// they are gray dots and their colors come up on hover. The green one zooms the pane in
-/// and out, and offers the splits in a popover while the pointer is over it; the red one
-/// closes the pane.
-private struct PaneTrafficLights: View {
-    @Environment(WorkspaceController.self) private var controller
-
-    let pane: Pane
-    let tab: WorkspaceTab
-
-    /// Size and spacing of the window's own traffic lights.
-    private static let beadSide: CGFloat = 12
-    private static let beadSpacing: CGFloat = 7
-
-    /// The colors the lights wear while they're lit, like the window's controls.
-    private static let zoomColor = Color(red: 40.0 / 255.0, green: 200.0 / 255.0, blue: 64.0 / 255.0)
-    private static let closeColor = Color(red: 255.0 / 255.0, green: 95.0 / 255.0, blue: 87.0 / 255.0)
-    /// What a light wears at rest: a quiet gray, as on an inactive window.
-    private static let restingColor = Color.primary.opacity(0.28)
-
-    @State private var isZoomHovered = false
-    @State private var isCloseHovered = false
-    @State private var isSplitPopoverHovered = false
-    @State private var showsSplitPopover = false
-    @State private var popoverTask: Task<Void, Never>?
-
-    private var isZoomed: Bool { tab.zoomedPaneID == pane.id }
-    private var isZoomLit: Bool { isZoomHovered || showsSplitPopover }
-    private var isHoveringControls: Bool {
-        isZoomHovered || isCloseHovered || isSplitPopoverHovered
-    }
-
-    var body: some View {
-        HStack(spacing: Self.beadSpacing) {
-            if tab.canZoom {
-                zoomLight
-            }
-            closeLight
-        }
-        .padding(.horizontal, 6)
-        .padding(.vertical, 4)
-        .background {
-            Capsule(style: .continuous)
-                .fill(Color.primary.opacity(0.08))
-                .opacity(isHoveringControls ? 1 : 0)
-        }
-        .overlay(alignment: .topLeading) {
-            splitPopover
-        }
-        .onChange(of: isZoomed) { _, zoomed in
-            // A zoomed pane offers no splits, so the popover takes the moment off.
-            if zoomed { scheduleSplitPopover(false) }
-        }
-        .onDisappear { popoverTask?.cancel() }
-    }
-
-    // MARK: - Lights
-
-    private var zoomLight: some View {
-        Button {
-            WorkspaceAction.zoomPane.sound.play()
-            controller.toggleZoom(pane.id)
-            scheduleSplitPopover(false)
-        } label: {
-            bead(lit: isZoomLit, color: Self.zoomColor, glyph: (isZoomed ? Icon.restoreLayout : Icon.zoomPane).symbol)
-        }
-        .buttonStyle(.plain)
-        .pointerStyle(.link)
-        .onHover { setZoomHovered($0) }
-        .help(isZoomed ? "Restore Layout" : "Zoom Pane")
-        .accessibilityLabel(isZoomed ? "Restore Layout" : "Zoom Pane")
-    }
-
-    private var closeLight: some View {
-        Button {
-            WorkspaceAction.closePane.sound.play()
-            controller.closePane(pane.id)
-        } label: {
-            bead(lit: isCloseHovered, color: Self.closeColor, glyph: Icon.close.symbol)
-        }
-        .buttonStyle(.plain)
-        .pointerStyle(.link)
-        .onHover { hovering in
-            withAnimation(PaneTheme.hoverAnimation) { isCloseHovered = hovering }
-        }
-        .help("Close Pane")
-        .accessibilityLabel("Close Pane")
-    }
-
-    /// One traffic light: a bead with its glyph while lit, over a wider hit area.
-    private func bead(lit: Bool, color: Color, glyph: String) -> some View {
-        ZStack {
-            Circle()
-                .fill(lit ? color : Self.restingColor)
-            if lit {
-                Image(systemName: glyph)
-                    .font(.system(size: 6.5, weight: .bold))
-                    .foregroundStyle(.black.opacity(0.5))
-            }
-        }
-        .frame(width: Self.beadSide, height: Self.beadSide)
-        .frame(width: Self.beadSide + 4, height: Self.beadSide + 4)
-        .contentShape(Rectangle())
-    }
-
-    // MARK: - Split popover
-
-    /// The splits the green light offers while hovered, pinned below it.
-    private var splitPopover: some View {
-        Group {
-            if showsSplitPopover, !isZoomed {
-                HStack(spacing: 2) {
-                    splitOption(.right, symbol: Icon.splitColumns)
-                    splitOption(.bottom, symbol: Icon.splitRows)
-                }
-                .padding(3)
-                .background {
-                    Capsule(style: .continuous)
-                        .fill(.regularMaterial)
-                        .strokeBorder(Color.primary.opacity(0.15), lineWidth: 0.5)
-                }
-                .shadow(color: .black.opacity(0.22), radius: 7, y: 2)
-                .fixedSize()
-                .offset(y: 30)
-                .zIndex(1)
-                .transition(.opacity.combined(with: .scale(scale: 0.92, anchor: .top)))
-                .onHover { hovering in
-                    withAnimation(PaneTheme.hoverAnimation) { isSplitPopoverHovered = hovering }
-                    if hovering {
-                        scheduleSplitPopover(true)
-                    } else {
-                        scheduleSplitPopover(false, after: .milliseconds(160))
-                    }
-                }
-                .accessibilityElement(children: .contain)
-            }
-        }
-    }
-
-    /// A split button of the popover: columns stand for right, rows for down.
-    private func splitOption(_ edge: PaneEdge, symbol: Icon) -> some View {
-        let fits = controller.canSplit(pane.id, toward: edge)
-        return Button {
-            WorkspaceAction.split(edge).sound.play()
-            controller.splitPane(pane.id, toward: edge)
-            scheduleSplitPopover(false)
-        } label: {
-            Image(systemName: symbol.symbol)
-                .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(.primary)
-                .frame(width: 26, height: 20)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!fits)
-        .opacity(fits ? 1 : 0.35)
-        .pointerStyle(.link)
-        .help(WorkspaceAction.split(edge).title)
-        .accessibilityLabel(WorkspaceAction.split(edge).title)
-    }
-
-    // MARK: - Popover timing
-
-    /// The light's hover opens the popover after a small dwell, so sweeping the pointer
-    /// across the header doesn't flash it; leaving hides it after a beat, so the pointer
-    /// can travel into the popover.
-    private func setZoomHovered(_ hovering: Bool) {
-        withAnimation(PaneTheme.hoverAnimation) { isZoomHovered = hovering }
-        if hovering {
-            guard !isZoomed else { return }
-            scheduleSplitPopover(true, after: .milliseconds(120))
-        } else {
-            scheduleSplitPopover(false, after: .milliseconds(160))
-        }
-    }
-
-    /// Opens or closes the popover, optionally after a delay; any new schedule replaces
-    /// the one in flight.
-    private func scheduleSplitPopover(_ open: Bool, after delay: Duration? = nil) {
-        popoverTask?.cancel()
-        popoverTask = Task {
-            if let delay {
-                try? await Task.sleep(for: delay)
-                guard !Task.isCancelled else { return }
-            }
-            withAnimation(PaneTheme.hoverAnimation) { showsSplitPopover = open }
-        }
     }
 }
