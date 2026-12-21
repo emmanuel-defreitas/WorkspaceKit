@@ -6,20 +6,26 @@
 //
 
 import AppKit
-import CorporaUI
+import WorkspaceUI
 import WorkspaceCore
 import SwiftUI
 
 /// The strip along a pane's top edge: its icon, its title with its description under it, and
-/// its buttons while the pointer is over the pane.
+/// its window-style controls at the trailing end.
 ///
-/// - Dragging the header picks the pane up, to drop it on a side of another pane, in another
-///   pane's place, or on the tab bar for a tab of its own.
+/// - Dragging the title picks the pane up, to drop it on a side of another pane, in another
+///   pane's place, or on the tab bar for a tab of its own. The title sits on glass while the
+///   pointer is on it and while it's being dragged.
 /// - A pane without an icon of its own shows the default one, which turns into a window with
 ///   a pointer while the pointer is on the header and the pane can be picked up.
+/// - While the pane leads the workspace with the sidebar closed and the content under the
+///   titlebar, the window's own traffic lights share the header's leading corner, so the
+///   title moves to the middle for the while.
 struct PaneHeaderView: View {
     let pane: Pane
     let tab: WorkspaceTab
+    /// True while the pane sits at the very top-leading of the workspace's layout.
+    let isTopLeading: Bool
     /// True while the pointer is over the pane, or the pane is being dragged.
     let showsControls: Bool
     /// Moves the entire row together while keeping the drag area fixed.
@@ -29,61 +35,101 @@ struct PaneHeaderView: View {
     /// Called when a drag by this header ends, so ``PanesView`` can drop the pane.
     let onDragEnded: () -> Void
 
-    /// True while the pointer is on the header, which is the pane's drag area.
-    @State private var isPointerOnHeader = false
-
+    /// True while the pointer is on the title, which is the pane's drag area.
+    @State private var isHoveringTitle = false
     @GestureState private var gestureActive = false
     /// Remains installed until mouse-up so Escape cannot restart the same drag.
     @State private var escapeMonitor: Any?
     @Environment(\.appearsActive) private var appearsActive
+    @Environment(\.ignoresSafeArea) private var ignoresSafeArea
+    @Environment(WorkspacePreferences.self) private var preferences
+    @Environment(\.paneDragPreventsWindowMovement) private var preventsWindowMovement
 
     var body: some View {
         HStack(spacing: PaneTheme.headerTitleSpacing) {
-            HStack(spacing: PaneTheme.headerTitleSpacing) {
-                PaneIconView(icon: icon)
-                    .foregroundStyle(isPointerOnHeader || isDragging ? .primary : .secondary)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(pane.title)
-                        .font(.body)
-                        .fontWeight(.semibold)
-                        .lineLimit(1)
-                    if let description = pane.description {
-                        Text(description)
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
+            if centersTitle {
+                // Balances the controls at the trailing end, so the title sits in the middle.
+                Spacer(minLength: 0)
+                PaneControlsView(pane: pane, tab: tab)
+                    .hidden()
+                    .accessibilityHidden(true)
             }
-            .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
-            .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
-            .glassEffect(isPointerOnHeader ? .regular.interactive() : .identity, in: .buttonBorder)
-            .onHover { isPointerOnHeader = $0 }
-            Spacer(minLength: 4)
+            title
+                .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
+                .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
+                .glassEffect(
+                    isPointerOnHeader || isDragging ?
+                        .regular.interactive() :
+                        .identity, in: .buttonBorder
+                )
+                .contentShape(.interaction, Rectangle())
+                .gesture(moveGesture, isEnabled: tab.canMovePanes)
+                .pointerStyle(pointerStyle)
+                .onHover { isHoveringTitle = $0 }
+            Spacer(minLength: 0)
             PaneControlsView(pane: pane, tab: tab)
         }
-        // .offset(y: lowersHeader ? PaneTheme.headerHoverOffset : 0)
         .padding(.horizontal, PaneTheme.headerInset * 0.5)
         .padding(.vertical, PaneTheme.headerInset)
         .frame(height: PaneTheme.headerHeight)
-        .contentShape(.rect)
-        .pointerStyle(pointerStyle)
-
-        .gesture(moveGesture, isEnabled: tab.canMovePanes)
+        .background {
+            if preventsWindowMovement && tab.canMovePanes {
+                PaneWindowDragGuard(phase: windowDragPhase)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
         .onChange(of: gestureActive) { _, active in
             if !active { finishGesture() }
         }
         .onChange(of: appearsActive) { _, active in
             if !active, isDragging { drag = nil }
         }
-        .onDisappear { finishGesture() }
+        .onDisappear {
+            isHoveringTitle = false
+            finishGesture()
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("workspace.header.\(pane.id)")
         .accessibilityLabel(pane.title)
         .accessibilityValue(pane.description ?? "")
+        .environment(\.isDragging, isDragging)
     }
 
+    private var isPointerOnHeader: Bool { isHoveringTitle && tab.canMovePanes }
     private var isDragging: Bool { drag?.paneID == pane.id }
+
+    private var windowDragPhase: PaneWindowDragGuard.Phase {
+        guard appearsActive else { return .idle }
+        if isDragging { return .dragging }
+        return isHoveringTitle && drag == nil ? .hovering : .idle
+    }
+
+    /// The icon and the title with its description under it.
+    private var title: some View {
+        HStack(spacing: PaneTheme.headerTitleSpacing) {
+            PaneIconView(icon: icon)
+                .foregroundStyle(isPointerOnHeader || isDragging ? .primary : .secondary)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(pane.title)
+                    .font(.body)
+                    .fontWeight(.semibold)
+                    .lineLimit(1)
+                if let description = pane.description {
+                    Text(description)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+        }
+    }
+
+    /// True while the window's traffic lights sit in this header's leading corner: the pane
+    /// leads the layout, the sidebar is closed, and the content reaches under the titlebar.
+    private var centersTitle: Bool {
+        isTopLeading && !preferences.isSidebarVisible && ignoresSafeArea
+    }
 
     /// The pane's own icon, or the default one, which shows the header can be dragged.
     private var icon: Icon {
@@ -102,22 +148,20 @@ struct PaneHeaderView: View {
     private var moveGesture: some Gesture {
         DragGesture(minimumDistance: PaneTheme.dragThreshold, coordinateSpace: .named(PaneDrag.space))
         .updating($gestureActive) { _, active, _ in active = true }
-            .onChanged { value in
-            if escapeMonitor == nil {
-                escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-                    guard event.charactersIgnoringModifiers == "\u{1b}" else { return event }
-                    MainActor.assumeIsolated { drag = nil }
-                    return nil
-                }
-            } else if !isDragging {
-                return
-            }
+        .onChanged { value in
+                if escapeMonitor == nil {
+                    escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                        guard event.charactersIgnoringModifiers == "\u{1b}" else { return event }
+                        MainActor.assumeIsolated { drag = nil }
+                        return nil
+                    }
+                } else if !isDragging { return }
             drag = PaneDrag(
                 paneID: pane.id, startLocation: value.startLocation, location: value.location)
             }
             .onEnded { _ in
-            if isDragging { onDragEnded() }
-            finishGesture()
+                if isDragging { onDragEnded() }
+                finishGesture()
             }
     }
 

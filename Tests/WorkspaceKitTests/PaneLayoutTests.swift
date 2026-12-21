@@ -128,3 +128,93 @@ import Testing
         #expect(pair.neighbour(of: a, toward: .left, wraps: true) == b)
     }
 }
+
+// MARK: - Locations and regions
+
+@Suite struct PaneLocationTests {
+
+    private let a = UUID()
+    private let b = UUID()
+    private let c = UUID()
+    private let d = UUID()
+
+    private var quad: PaneLayout {
+        // a top leading, b top trailing, c bottom leading, d bottom trailing.
+        let row = PaneLayout.pane(a).splitting(a, with: b, on: .right, splitID: UUID())
+        let down = row.splitting(a, with: c, on: .bottom, splitID: UUID())
+        return down.splitting(b, with: d, on: .bottom, splitID: UUID())
+    }
+
+    private var pair: PaneLayout {
+        PaneLayout.pane(a).splitting(a, with: b, on: .right, splitID: UUID())
+    }
+
+    @Test func aPaneReportsItsCenterAndCorners() throws {
+        let geometry = quad.geometry(in: CGRect(x: 0, y: 0, width: 208, height: 208), gap: 8)
+        let aLocation = try #require(geometry.location(of: a))
+        #expect(aLocation.center == CGPoint(x: 50, y: 50))
+        #expect(aLocation.corners.topLeading)
+        #expect(!aLocation.corners.topTrailing)
+        #expect(!aLocation.corners.bottomLeading)
+
+        let dLocation = geometry.location(of: d)
+        #expect(dLocation?.center == CGPoint(x: 158, y: 158))
+        #expect(dLocation?.corners.bottomTrailing == true)
+        #expect(dLocation?.corners.bottomLeading == false)
+        #expect(dLocation?.corners.topTrailing == false)
+
+        let bLocation = geometry.location(of: b)
+        #expect(bLocation?.center == CGPoint(x: 158, y: 50))
+        #expect(bLocation?.corners.topTrailing == true)
+        #expect(bLocation?.corners.topLeading == false)
+    }
+
+    @Test func aGeometryBoundsAreEveryPaneFrameAndTheGaps() {
+        let geometry = pair.geometry(in: CGRect(x: 0, y: 0, width: 208, height: 100), gap: 8)
+        #expect(geometry.bounds == CGRect(x: 0, y: 0, width: 208, height: 100))
+        #expect(geometry.location(of: UUID()) == nil)
+    }
+}
+
+@Suite struct WorkspacePaneRegionTests {
+
+    @Test func aWorkspaceListsItsTopLeadingPanesFromNearestToFarthest() throws {
+        let suite = "WorkspaceKitTests.\(UUID())"
+        let storage = try #require(UserDefaults(suiteName: suite))
+        defer { storage.removePersistentDomain(forName: suite) }
+        let preferences = WorkspacePreferences(storage: storage)
+        preferences.$motion.set(.off)
+        let controller = WorkspaceController(preferences: preferences, storage: storage)
+        controller.splitPane(toward: .right)
+
+        let region = try #require(controller.workspace.topLeadingPanes().first)
+        #expect(region.region.frame.minX == 0)
+        #expect(region.region.frame.minY == 0)
+        #expect(region.region.frame.width == 0.5)
+    }
+}
+
+extension WorkspacePaneRegionTests {
+
+    @Test func theNearestTopLeadingPaneComesFirstAcrossTabs() throws {
+        let suite = "WorkspaceKitTests.\(UUID())"
+        let storage = try #require(UserDefaults(suiteName: suite))
+        defer { storage.removePersistentDomain(forName: suite) }
+        let preferences = WorkspacePreferences(storage: storage)
+        preferences.$motion.set(.off)
+        let controller = WorkspaceController(preferences: preferences, storage: storage)
+        let tabID = try #require(controller.selectedTab?.id)
+
+        controller.splitPane(toward: .right)
+        let first = try #require(controller.workspace.tabs.first { $0.id == tabID }?.orderedPanes.first?.id)
+        controller.splitPane(first, toward: .bottom)
+        let topLeft = try #require(controller.workspace.tabs.first { $0.id == tabID }?.layout.paneIDs.first)
+        controller.splitPane(topLeft, toward: .right)
+
+        let topLeading = controller.workspace.topLeadingPanes()
+        #expect(topLeading.count == 2)
+        #expect(topLeading.first?.region.frame.minX == 0)
+        #expect(topLeading.allSatisfy { $0.region.frame.minY == 0 })
+        #expect(topLeading[0].region.frame.minX < topLeading[1].region.frame.minX)
+    }
+}

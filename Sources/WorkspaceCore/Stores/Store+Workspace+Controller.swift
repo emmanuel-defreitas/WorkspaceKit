@@ -36,9 +36,24 @@ public final class WorkspaceController {
 
     public let preferences: WorkspacePreferences
 
+    /// The host's named pane kinds. `nil` until a host registers one; intent methods
+    /// fall back to the workspace's default kind.
+    public weak var paneKindRegistry: PaneKindRegistry?
+
     /// The area the selected tab's panes are tiled in, reported by `PanesView`. It isn't
     /// saved: it only decides whether another pane fits, for ``canSplit(_:toward:)``.
     public var panesSize: CGSize = .zero
+
+    /// Convenience initializer with the default preferences, for a plugin-and-play workspace.
+    ///
+    /// Uses a default `WorkspacePreferences(storage: .standard)`, so its controls save to
+    /// the real defaults domain. Pass a suite when the host needs previews or tests isolated.
+    /// - Parameters:
+    ///   - storage: Where the workspaces are saved. Previews and tests pass their own suite,
+    ///     so they don't touch the real one.
+    public convenience init(storage: UserDefaults = .standard) {
+        self.init(preferences: WorkspacePreferences(storage: storage), storage: storage)
+    }
 
     /// - Parameters:
     ///   - preferences: Decides how changes animate and whether panes autobalance.

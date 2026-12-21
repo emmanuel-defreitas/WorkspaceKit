@@ -5,7 +5,7 @@
 //  Created by Emmanuel De Freitas on 11/30/26.
 //
 
-import CorporaUI
+import WorkspaceUI
 import SwiftUI
 
 /// Labels made of a title and one of the app's icons, the way `Label(_:systemImage:)`
@@ -27,7 +27,7 @@ public extension Label where Title == Text, Icon == Image {
     /// - Parameters:
     ///   - titleKey: The key for the label's localized title.
     ///   - icon: The icon drawn beside the title.
-    init(_ titleKey: LocalizedStringKey, icon: CorporaUI.Icon) {
+    init(_ titleKey: LocalizedStringKey, icon: WorkspaceUI.Icon) {
         self.init(titleKey, systemImage: icon.symbol)
     }
 
@@ -37,7 +37,7 @@ public extension Label where Title == Text, Icon == Image {
     ///   - title: The label's title, shown as it is.
     ///   - icon: The icon drawn beside the title.
     @_disfavoredOverload
-    init(_ title: some StringProtocol, icon: CorporaUI.Icon) {
+    init(_ title: some StringProtocol, icon: WorkspaceUI.Icon) {
         self.init(title, systemImage: icon.symbol)
     }
 }

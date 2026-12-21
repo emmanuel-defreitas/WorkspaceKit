@@ -36,4 +36,11 @@ public final class SidebarStore {
     public var editingTabID: WorkspaceTab.ID?
     /// The row whose icon the pointer is on, which opens that pane's quick view.
     public var hover: Hover?
+
+    /// Ends any in-progress rename. A tap elsewhere in the workspace calls this, and
+    /// the field's ``FocusState`` commit runs when focus drops.
+    public func endEditing() {
+        editingPaneID = nil
+        editingTabID = nil
+    }
 }

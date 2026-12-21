@@ -97,7 +97,9 @@ public enum SidebarTheme {
     public static let previewDistance: CGFloat = 8
     /// A row's background: brightest for the pane on show, fainter under the pointer.
     public static func rowFill(isSelected: Bool, isHovered: Bool) -> Color {
-        .primary.opacity(isSelected ? .zero : isHovered ? 0.08 : 0)
+        guard isSelected || isHovered else { return .clear }
+        if isSelected { return Color(.windowBackgroundColor).opacity(0.7) }
+        return .primary.opacity(0.08)
     }
 
     public static func clampedWidth(_ width: Double) -> Double {

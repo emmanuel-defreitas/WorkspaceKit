@@ -8,7 +8,7 @@ let package = Package(
     platforms: [.macOS(.v26), .iOS(.v26)],
     products: [
         .library(name: "ActionKit", targets: ["ActionKit"]),
-        .library(name: "CorporaUI", targets: ["CorporaUI"]),
+        .library(name: "WorkspaceUI", targets: ["WorkspaceUI"]),
         .library(name: "WorkspaceCore", targets: ["WorkspaceCore"]),
         .library(name: "WorkspaceKit", targets: ["WorkspaceKit"]),
     ],
@@ -20,10 +20,12 @@ let package = Package(
         .package(url: "https://github.com/stephencelis/SQLite.swift.git", exact: "0.16.0"),
         .package(url: "https://github.com/SwifterSwift/SwifterSwift.git", from: "8.0.0"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0"),
-        .package(url: "https://github.com/adrianabelarde/jiggicons-swift", from: "0.2.1"),
         .package(url: "https://github.com/Rspoon3/SFSymbols.git", from: "3.2.1"),
-        .package(url: "https://github.com/emmanuel-defreitas/specular", from: "0.4.0"),
         .package(url: "https://github.com/kevinhermawan/ViewCondition.git", from: "2.0.1"),
+        .package(url: "https://github.com/krzysztofzablocki/Inject", from: "1.0.0"),
+        .package(url: "https://github.com/siteline/SwiftUI-Introspect.git", from: "27.2.0"),
+        .package(url: "https://github.com/divadretlaw/WindowSceneReader.git", from: "3.3.0")
+
     ],
     targets: [
         .macro(name: "ActionKitMacros", dependencies: [
@@ -32,30 +34,42 @@ let package = Package(
             .product(name: "SwiftSyntax", package: "swift-syntax"),
             .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
         ]),
+        .macro(name: "WorkspaceKitMacros", dependencies: [
+            .product(name: "SwiftCompilerPlugin", package: "swift-syntax"),
+            .product(name: "SwiftDiagnostics", package: "swift-syntax"),
+            .product(name: "SwiftSyntax", package: "swift-syntax"),
+            .product(name: "SwiftSyntaxMacros", package: "swift-syntax"),
+        ]),
         .target(name: "ActionKit", dependencies: ["ActionKitMacros"], resources: [.process("Resources")]),
-        .target(name: "CorporaUI", dependencies: [
+        .target(name: "WorkspaceUI", dependencies: [
             "ActionKit",
-            .product(name: "Jiggicons", package: "jiggicons-swift"),
             .product(name: "SFSymbols", package: "SFSymbols"),
         ], swiftSettings: [
             .defaultIsolation(MainActor.self),
             .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
             .enableUpcomingFeature("InferIsolatedConformances"),
         ]),
+
         .target(name: "WorkspaceCore", dependencies: [
-            "ActionKit", "CorporaUI", "Boutique", "SwifterSwift",
-            .product(name: "Specular", package: "specular"),
+            "ActionKit", "WorkspaceUI", "Boutique", "SwifterSwift",
             .product(name: "TabRouting", package: "TabBarKit"),
         ], swiftSettings: settings),
         .target(name: "WorkspaceKit", dependencies: [
-            "WorkspaceCore", "ViewCondition",
+            "WorkspaceCore", "ViewCondition", "WorkspaceKitMacros",
             .product(name: "TabBarKit", package: "TabBarKit"),
+            .product(name: "SwiftUIIntrospect", package: "swiftui-introspect"),
+            .product(name: "WindowSceneReader", package: "windowscenereader"),
+            .product(name: "Inject", package: "Inject"),
         ], swiftSettings: settings),
         .testTarget(name: "ActionKitTests", dependencies: [
             "ActionKit", "ActionKitMacros",
             .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax"),
         ]),
-        .testTarget(name: "CorporaUITests", dependencies: ["CorporaUI"], swiftSettings: [
+        .testTarget(name: "WorkspaceMacrosTests", dependencies: [
+            "WorkspaceKitMacros",
+            .product(name: "SwiftSyntaxMacrosTestSupport", package: "swift-syntax"),
+        ]),
+        .testTarget(name: "WorkspaceUITests", dependencies: ["WorkspaceUI"], swiftSettings: [
             .defaultIsolation(MainActor.self),
             .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
             .enableUpcomingFeature("InferIsolatedConformances"),

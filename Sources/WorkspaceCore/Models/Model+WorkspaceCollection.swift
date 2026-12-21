@@ -112,6 +112,31 @@ nonisolated public struct WorkspaceCollection: Equatable, Codable, Sendable {
         }
     }
 
+    // MARK: - Installing
+
+    /// Adds a workspace with this identity when it isn't here yet, seeds it, and
+    /// selects it. Named workspaces (`@Workspace`) call this during setup.
+    @discardableResult
+    public mutating func install(
+        id workspaceID: Workspace.ID,
+        name: String,
+        seed: (inout Workspace) -> Void = { _ in }
+    ) -> Bool {
+        guard index(of: workspaceID) == nil else { return false }
+        var workspace = Workspace.named(id: workspaceID, name: name)
+        seed(&workspace)
+        workspaces.append(workspace)
+        selectedID = workspaceID
+        return true
+    }
+
+    /// A workspace the collection hasn't met before, for a host that builds one by hand.
+    public mutating func receive(_ workspace: Workspace) {
+        guard index(of: workspace.id) == nil else { return }
+        workspaces.append(workspace)
+        selectedID = workspace.id
+    }
+
     // MARK: - Naming
 
     /// "Workspace", then "Workspace 2", "Workspace 3" and so on: the first not in use.
