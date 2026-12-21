@@ -36,14 +36,14 @@ struct PaneHeaderView: View {
     let onDragEnded: () -> Void
 
     /// True while the pointer is on the title, which is the pane's drag area.
-    @State private var isPointerOnHeader = false
-
+    @State private var isHoveringTitle = false
     @GestureState private var gestureActive = false
     /// Remains installed until mouse-up so Escape cannot restart the same drag.
     @State private var escapeMonitor: Any?
     @Environment(\.appearsActive) private var appearsActive
     @Environment(\.ignoresSafeArea) private var ignoresSafeArea
     @Environment(WorkspacePreferences.self) private var preferences
+    @Environment(\.paneDragPreventsWindowMovement) private var preventsWindowMovement
 
     var body: some View {
         HStack(spacing: PaneTheme.headerTitleSpacing) {
@@ -62,30 +62,47 @@ struct PaneHeaderView: View {
                         .regular.interactive() :
                         .identity, in: .buttonBorder
                 )
-                .onHover {  isPointerOnHeader = tab.canMovePanes ? $0 : false }
                 .contentShape(.interaction, Rectangle())
                 .gesture(moveGesture, isEnabled: tab.canMovePanes)
                 .pointerStyle(pointerStyle)
+                .onHover { isHoveringTitle = $0 }
             Spacer(minLength: 0)
             PaneControlsView(pane: pane, tab: tab)
         }
         .padding(.horizontal, PaneTheme.headerInset * 0.5)
         .padding(.vertical, PaneTheme.headerInset)
         .frame(height: PaneTheme.headerHeight)
+        .background {
+            if preventsWindowMovement && tab.canMovePanes {
+                PaneWindowDragGuard(phase: windowDragPhase)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
         .onChange(of: gestureActive) { _, active in
             if !active { finishGesture() }
         }
         .onChange(of: appearsActive) { _, active in
             if !active, isDragging { drag = nil }
         }
-        .onDisappear { finishGesture() }
+        .onDisappear {
+            isHoveringTitle = false
+            finishGesture()
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("workspace.header.\(pane.id)")
         .accessibilityLabel(pane.title)
         .accessibilityValue(pane.description ?? "")
     }
 
+    private var isPointerOnHeader: Bool { isHoveringTitle && tab.canMovePanes }
     private var isDragging: Bool { drag?.paneID == pane.id }
+
+    private var windowDragPhase: PaneWindowDragGuard.Phase {
+        guard appearsActive else { return .idle }
+        if isDragging { return .dragging }
+        return isHoveringTitle && drag == nil ? .hovering : .idle
+    }
 
     /// The icon and the title with its description under it.
     private var title: some View {

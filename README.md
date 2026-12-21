@@ -332,6 +332,25 @@ ContentView()
 PaneCommands(controller: workspace, preferences: preferences, showsWorkspace: false)
 ```
 
+### Drag panes under the macOS title bar
+
+`WorkspaceView` and `PanesView` handle this automatically. Hovering the title of a
+movable pane temporarily disables window movement if its header overlaps the title
+bar or toolbar. The pane keeps the drag when it moves below the toolbar. Leaving
+the title without dragging or ending the drag away from it restores window movement.
+Windows already locked by the host stay locked.
+
+If your app manages window dragging itself, opt out on the workspace or pane group.
+The pane gesture stays enabled.
+
+```swift
+import WorkspaceKit
+
+// Inside your SwiftUI view
+PanesView(tab: tab)
+    .paneDragPreventsWindowMovement(false)
+```
+
 ## Use your own store
 
 `WorkspaceController(preferences:read:write:)` reads and writes your observable store
