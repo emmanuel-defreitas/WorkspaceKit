@@ -57,8 +57,12 @@ struct PaneHeaderView: View {
             title
                 .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
                 .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
-                .glassEffect(isPointerOnHeader || isDragging ? .regular.interactive() : .identity, in: .buttonBorder)
-                .onHover { isPointerOnHeader = $0 }
+                .glassEffect(
+                    isPointerOnHeader || isDragging ?
+                        .regular.interactive() :
+                        .identity, in: .buttonBorder
+                )
+                .onHover {  isPointerOnHeader = tab.canMovePanes ? $0 : false }
                 .contentShape(.interaction, Rectangle())
                 .gesture(moveGesture, isEnabled: tab.canMovePanes)
                 .pointerStyle(pointerStyle)

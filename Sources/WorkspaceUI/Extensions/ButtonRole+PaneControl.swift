@@ -24,9 +24,9 @@ public enum PaneControlButtonRole: Sendable {
     public var color: Color {
         switch self {
         case .none: PaneControlTheme.restingColor
-        case .close: Color(red: 255.0 / 255.0, green: 95.0 / 255.0, blue: 87.0 / 255.0)
-        case .minimize: Color(red: 255.0 / 255.0, green: 189.0 / 255.0, blue: 46.0 / 255.0)
-        case .resize: Color(red: 40.0 / 255.0, green: 200.0 / 255.0, blue: 64.0 / 255.0)
+            case .close: .init(.close)
+            case .minimize: .init(.yellow)
+            case .resize: .init(.resize)
         }
     }
 
@@ -37,7 +37,7 @@ public enum PaneControlButtonRole: Sendable {
         case .none: nil
         case .close: .symbol(.xmark)
         case .minimize: .symbol(.minus)
-        case .resize: .symbol(isExpanded ? .arrowDownRightAndArrowUpLeftCircleFill : .arrowUpLeftAndArrowDownRightCircleFill)
+        case .resize: .symbol(isExpanded ? .arrowDownRightAndArrowUpLeft : .arrowUpLeftAndArrowDownRight)
         }
     }
 }

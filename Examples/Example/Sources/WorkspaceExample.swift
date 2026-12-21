@@ -4,6 +4,7 @@
 //
 
 import Boutique
+import WorkspaceCore
 import WorkspaceUI
 import SFSymbols
 import SwiftUI
@@ -12,12 +13,16 @@ import Combine
 import Inject
 import WorkspaceKit
 
+@available(anyAppleOS 27.0, *)
 @main
 struct ExampleApp: App {
     @State private var preferences: WorkspacePreferences
     @State private var workspace: WorkspaceController
 
-
+    @State private var appOverridesAppearance = false
+    @State private var selectedMode: ColorScheme?
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var showModePicker: Bool = false
 
     init() {
         // Keep the example out of the host's saved workspace domain.
@@ -35,54 +40,46 @@ struct ExampleApp: App {
     var body: some Scene {
         Window("Example", id: "workspace") {
             WorkspaceView { pane in
-                // The stable pane ID is where the host keys document state.
+                    // The stable pane ID is where the host keys document state.
                 PaneDocument(pane: pane)
-
             }
+            .padding(preferences.isSidebarVisible ? 0 : 8)
+            .focusEffectDisabled()
             .ignoresSafeArea(.toolbar)
             .environment(workspace)
             .environment(preferences)
-            .focusable(false)
             .frame(minWidth: 900, minHeight: 560)
-            .containerBackground(for: .window) {
-                workspaceBackground
-            }
+            .containerBackground(.thinMaterial, for: .window)
             // Demo only: the window's own background, border and shadow go while the
             // sidebar is closed, so the panes float on their own.
             .background { WindowChrome(isBare: !preferences.isSidebarVisible) }
-            .shadow(
-                color: preferences.isSidebarVisible ? .black.opacity(0.2) : .clear,
-                radius: preferences.isSidebarVisible ? 20 : 0
-            )
-
             .toolbar {
-                ToolbarItem {
+                ToolbarItem(id: "uyguty", placement: .navigation) {
                     sidebarButton
                 }
-                ToolbarItem {
-                    ColorModeToggle()
+                if !showModePicker {
+                    ToolbarItem(id: "toggle") {
+                        colorSchemeButton
+                    }
+                }
+
+                if showModePicker {
+                    ToolbarItem(id: "light") {
+                        lightModeButton
+                    }
+
+                    ToolbarItem(id: "darrk") {
+                        darkModeButton
+                    }
                 }
             }
-            .toolbarBackground(.hidden)
+            .preferredColorScheme(selectedMode)
         }
         .defaultSize(width: 1080, height: 680)
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentMinSize)
-
         .commands {
             PaneCommands(controller: workspace, preferences: preferences)
-        }
-
-    }
-
-    /// The window's material while the sidebar is shown; nothing at all while it's closed,
-    /// so the panes sit straight on the desktop.
-    @ViewBuilder
-    private var workspaceBackground: some View {
-        if preferences.isSidebarVisible {
-            Rectangle().fill(.regularMaterial)
-        } else {
-            Color.clear
         }
     }
 
@@ -99,8 +96,6 @@ struct ExampleApp: App {
             .buttonBorderShape(.circle)
             .pointerStyle(.link)
         }
-
-
 }
 
 /// Strips the window down to its content while `isBare`: no background, no border, no
@@ -126,15 +121,14 @@ private final class WindowChromeView: NSView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+
         apply()
     }
 
     private func apply() {
         guard let window else { return }
-        window.isOpaque = !isBare
-        window.backgroundColor = isBare ? .clear : .windowBackgroundColor
-        window.hasShadow = !isBare
-        window.invalidateShadow()
+      //  window.isOpaque = !isBare
+        window.isMovableByWindowBackground = true
     }
 }
 
@@ -173,32 +167,19 @@ extension ColorScheme {
     }
 
 }
-
-
     // The Control Center appearance toggle: a half-filled circle that spins over to the
     // other mode when clicked. AppKit drives the flip, so SwiftUI environment colors
     // follow it too.
 
-public struct ColorModeToggle: View {
-
-        // Tracks whether the user pinned the window to the opposite appearance.
-    @State private var appOverridesAppearance = false
-    @State private var selectedMode: ColorScheme?
-    @Environment(\.colorScheme) private var colorScheme
-    @State private var showModePicker: Bool = false
-
-    private var usingSystemAppearance: Bool {
-        selectedMode == nil
-    }
-
-    private func isSelected(_ scheme: ColorScheme) -> Bool {
-         usingSystemAppearance ? colorScheme == scheme : selectedMode == scheme
-    }
-
-    public var body: some View {
-
-
-        Button("", symbol: usingSystemAppearance ? .circleLefthalfFilled : .circleRighthalfFilled) {
+@available(anyAppleOS 27.0, *)
+extension ExampleApp {
+    @ViewBuilder var colorSchemeButton: some View {
+        Button("", symbol: symbol) {
+            if showModePicker {
+                selectedMode = nil
+                showModePicker = false
+                return
+            }
             showModePicker = true
         }
         .symbolEffect(.bounce, options: .nonRepeating,  value: appOverridesAppearance)
@@ -207,44 +188,53 @@ public struct ColorModeToggle: View {
         .help("Switch Appearance")
         .pointerStyle(.link)
         .tint(.primary)
-        .popover(isPresented: $showModePicker, arrowEdge: .bottom) {
-
-            HStack {
-                    ForEach(ColorScheme.allCases, id: \.self) { item in
-                        modeButton(for: item)
-                            .buttonBorderShape(.circle)
-                    }
-                }
-                .padding(8)
-        }
     }
 
-    /// One appearance option in the picker; the selected one is drawn prominent.
-    /// `.borderedProminent` and `.automatic` are different style types, so they
-    /// can't share a ternary and are applied on separate branches.
-    @ViewBuilder
-    private func modeButton(for scheme: ColorScheme) -> some View {
-        let button = Button {
-            guard selectedMode != scheme else { return }
-            selectedMode = scheme
-        } label: {
-            VStack {
-                Image(symbol: scheme.symbol)
-                    .font(.title)
-                    .symbolVariant(.circle)
-                    .symbolVariant(isSelected(scheme) ? .fill : .none)
-            }
-            .fontWeight(.bold)
+    @ViewBuilder func modeButton(_ colorScheme: ColorScheme) -> some View {
+        let isSelected = self.isSelected(colorScheme)
+        let _symbol: SFSymbol = colorScheme == .dark ? .moon : .sunMax
+        Button("" ,  symbol: _symbol) {
+            selectedMode = colorScheme
+            showModePicker = false
         }
+        .pointerStyle(.link)
+        .buttonStyle(isSelected ? .any(.borderedProminent) : .any(.accessoryBar))
+      ///  .tint(Color(.labelColor))
+    }
 
-        if isSelected(scheme) {
-            button.buttonStyle(.borderedProminent)
-                .tint(.primary)
-        } else {
-            button.buttonStyle(.automatic)
+    @ViewBuilder var lightModeButton: some View {
+        Button("", symbol: .sunMax) {
+            selectedMode = .light
+            showModePicker = false
         }
+        .pointerStyle(.link)
+        .tint(.primary)
+    }
+
+    @ViewBuilder var darkModeButton: some View {
+        Button("", symbol: .moon) {
+            selectedMode = .dark
+            showModePicker = false
+        }
+        .pointerStyle(.link)
+
+        .tint(.primary)
+    }
+
+    var usingSystemAppearance: Bool {
+        selectedMode == nil
+    }
+
+    func isSelected(_ scheme: ColorScheme) -> Bool {
+        usingSystemAppearance ? colorScheme == scheme : selectedMode == scheme
+    }
+
+    private var symbol: SFSymbol {
+        guard showModePicker else { return .circleLefthalfFilled }
+        return .macbook
     }
 }
+
 
 private struct PaneDocument: View {
     @ObserveInjection var inject
@@ -270,8 +260,8 @@ private struct PaneDocument: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         // Clear of the kit's header strip along the pane's top edge.
         .padding(.top, PaneTheme.headerHeight)
-        .padding(SidebarTheme.contentInset)
-        .accessibilityElement(children: .contain)
+        .padding(SidebarTheme.contentInset * 2)
+        .accessibilityElement(children: .combine)
         .enableInjection()
     }
 }

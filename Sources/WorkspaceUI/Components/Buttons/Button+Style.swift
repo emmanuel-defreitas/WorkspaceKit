@@ -140,7 +140,7 @@ public struct PanelControlButtonStyle<ControlShape: InsettableShape>: ButtonStyl
     let role: PaneControlButtonRole
     let shape: ControlShape
     /// Stands in for the role's color while lit. `nil` takes the role's color.
-    let fill: AnyShapeStyle?
+    let fill: Color?
     /// Reverses the `resize` role's arrows.
     let isExpanded: Bool
     /// Stands in for the role's glyph. `nil` takes the role's glyph.
@@ -152,7 +152,7 @@ public struct PanelControlButtonStyle<ControlShape: InsettableShape>: ButtonStyl
         _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
         in shape: ControlShape,
-        fill: AnyShapeStyle?,
+        fill: Color?,
         isExpanded: Bool = false,
         icon: Icon? = nil
     ) {
@@ -166,6 +166,7 @@ public struct PanelControlButtonStyle<ControlShape: InsettableShape>: ButtonStyl
 
     public func makeBody(configuration: Configuration) -> some View {
         PanelControlBody(configuration: configuration, style: self)
+            .focusable(false)
     }
 }
 
@@ -179,22 +180,25 @@ private struct PanelControlBody<ControlShape: InsettableShape>: View {
     @Environment(\.isPanelControlGroupHovered) private var isGroupHovered
     @Environment(\.appearsActive) private var appearsActive
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.colorScheme) private var colorScheme
     @State private var isHovered = false
 
     var body: some View {
         ZStack {
-            style.shape.fill(fill)
+            style.shape.fill(foreground)
             // The hairline inside the edge, as on the window's controls.
-            style.shape.strokeBorder(PaneControlTheme.strokeColor, lineWidth: 0.5)
+            style.shape
+                .strokeBorder(PaneControlTheme.strokeColor, lineWidth: 0.5)
+
             if let glyph {
                 Image(systemName: glyph.name)
-                    .font(.system(size: PaneControlTheme.glyphSize, weight: .heavy))
-                    .foregroundStyle(PaneControlTheme.glyphColor)
+                    .font(.system(size: PaneControlTheme.glyphSize, weight: .black))
+                    .foregroundStyle(foreground.mix(with: .black, by: colorScheme == .dark ? 0.8 : 0.3))
                     .opacity(showsGlyph ? 1 : 0)
             }
         }
         .frame(width: PaneControlTheme.side, height: PaneControlTheme.side)
-        .brightness(configuration.isPressed ? -0.15 : 0)
+        .glassEffect(.clear.interactive())
         // A little room around the light, so it's easy to hit.
         .padding(PaneControlTheme.hitInset)
         .contentShape(.rect)
@@ -219,10 +223,22 @@ private struct PanelControlBody<ControlShape: InsettableShape>: View {
 
     private var glyph: Icon? { style.icon ?? style.role.icon(isExpanded: style.isExpanded) }
 
-    private var fill: AnyShapeStyle {
-        guard isEnabled else { return AnyShapeStyle(PaneControlTheme.disabledColor) }
-        guard isLit else { return AnyShapeStyle(PaneControlTheme.restingColor) }
-        return style.fill ?? AnyShapeStyle(style.role.color)
+    private var foreground: Color {
+        guard isEnabled else { return Color(.systemGray) }
+        guard isLit else { return PaneControlTheme.restingColor }
+        return style.fill ?? style.role.color.opacity(0.7)
+    }
+
+    private var background: Color {
+        guard isEnabled else { return Color(.systemGray) }
+        guard isLit else { return PaneControlTheme.restingColor }
+        return Color(.windowBackgroundColor)
+    }
+
+    private var fill: Color {
+        guard isEnabled else { return Color(.systemGray) }
+        guard isLit else { return PaneControlTheme.restingColor }
+        return style.fill ?? style.role.color
     }
 }
 

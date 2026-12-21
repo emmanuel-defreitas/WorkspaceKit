@@ -104,14 +104,17 @@ public struct WorkspaceView: View {
                     }
                 } .clipped()
 
-                    // Each tab keeps its own panes view, so a drag or a zoom in one tab never
-                    // carries over to the next. Tabs swap at once, as in Rex.
-                PanesView(tab: tab)
-                    .id(tab.id)
-                    .transition(.identity)
-                    .padding(preferences.isSidebarVisible ? PaneTheme.gap : 0)
-                    .animation(.interactiveSpring, value: preferences.isSidebarVisible)
-            }
+
+                        // Each tab keeps its own panes view, so a drag or a zoom in one tab never
+                        // carries over to the next. Tabs swap at once, as in Rex.
+                    PanesView(tab: tab)
+                        .id(tab.id)
+                        .transition(.identity)
+                        .padding(preferences.isSidebarVisible ? PaneTheme.gap : 0)
+                        .animation(.interactiveSpring, value: preferences.isSidebarVisible)
+                }
+
+            
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

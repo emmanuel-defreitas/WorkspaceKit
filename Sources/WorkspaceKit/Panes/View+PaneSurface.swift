@@ -46,11 +46,12 @@ public struct PaneSurfaceView<Content: View>: View {
 
             shape.fill(surfaceStyle)
                 .glassEffect(
-                    isFocused ? .clear.interactive(false) : .identity.interactive(false),
+                    isFocused ? .clear.interactive(false) : .regular.interactive(false),
                     in: shape
                 )
                 .glassEffectTransition(.matchedGeometry)
                 .glassEffectUnion(id: id, namespace: namespace)
+
             content
 
         }

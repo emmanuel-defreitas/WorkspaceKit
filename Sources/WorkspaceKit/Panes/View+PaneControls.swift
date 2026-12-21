@@ -12,13 +12,11 @@ import SwiftUI
 
 /// The window-style lights at the trailing end of a pane's header (``PaneWindowControls``).
 ///
-/// - The green light zooms the pane and back, and offers Split Right and Split Down in a
-///   flyout while the pointer rests on it. A pane alone in its tab can't zoom, so its green
-///   light only offers the splits.
+/// - The green light opens a popover with Split Right and Split Down, the Arrange row
+///   (swap left, right, up, or down), and Expand or Shrink.
 /// - A split is dimmed while a new pane wouldn't fit on that side: the tab is at its limit,
 ///   or a pane would end up too small (``WorkspaceController/canSplit(_:toward:)``).
 /// - The red light closes the pane.
-/// - Each light plays the sound of its action (``WorkspaceAction``).
 struct PaneControlsView: View {
     @Environment(\.workspaceIcons) private var icons
 
@@ -26,15 +24,17 @@ struct PaneControlsView: View {
     let tab: WorkspaceTab
 
     @Environment(WorkspaceController.self) private var controller
+    private var isZoomed: Bool { tab.zoomedPaneID == pane.id }
 
     var body: some View {
         PaneWindowControls(
-            isZoomed: tab.zoomedPaneID == pane.id,
+            isZoomed: isZoomed,
             canZoom: tab.canZoom,
             splits: [
-                split(.right, icon: .splitColumns),
-                split(.bottom, icon: .splitRows),
+                split(.right, icon: .splitRight),
+                split(.bottom, icon: .splitDown),
             ],
+            arrangeOptions: paneArrange,
             onZoom: {
                 WorkspaceAction.zoomPane.sound.play()
                 controller.toggleZoom(pane.id)
@@ -44,6 +44,8 @@ struct PaneControlsView: View {
                 controller.closePane(pane.id)
             }
         )
+        .environment(\.canZoom, tab.canZoom)
+        .environment(\.isZoomed, isZoomed)
     }
 
     /// The split toward one side of this pane: columns stand for right, rows for down.
@@ -56,6 +58,44 @@ struct PaneControlsView: View {
         ) {
             action.sound.play()
             controller.splitPane(pane.id, toward: edge)
+        }
+    }
+
+    /// The Arrange row this pane's popover offers: one tile per side it can swap toward,
+    /// dimmed while it has no neighbour there.
+    private var paneArrange: [PaneSplitOption] {
+        guard tab.canMovePanes else { return [] }
+        return [
+            arrange(.left),
+            arrange(.right),
+            arrange(.top),
+            arrange(.bottom),
+        ]
+    }
+
+    /// Swaps the pane with its neighbour on that side, dimmed while it has none.
+    private func arrange(_ edge: PaneEdge) -> PaneSplitOption {
+        let hasNeighbor = tab.layout
+            .neighbour(of: pane.id, toward: edge, wraps: false) != nil
+        return PaneSplitOption(
+            icon: swapIcon(edge),
+            label: String(localized: "Swap \(edge.label)"),
+            isEnabled: hasNeighbor && tab.canMovePanes
+        ) {
+            if let neighbour = tab.layout.neighbour(of: pane.id, toward: edge, wraps: false) {
+                controller.movePane(pane.id, onto: neighbour, zone: .swap)
+            }
+        }
+    }
+
+    /// The swap-in glyph for one side: an arrow tile pointing out, which reads as the pane
+    /// moving toward that side.
+    private func swapIcon(_ edge: PaneEdge) -> Icon {
+        switch edge {
+        case .left: .symbol(.insetFilledLeadinghalfArrowLeadingRectangle)
+        case .right: .symbol(.insetFilledTrailinghalfArrowTrailingRectangle)
+            case .top: .symbol(.dockArrowUpRectangle)
+            case .bottom: .symbol(.dockArrowDownRectangle)
         }
     }
 }

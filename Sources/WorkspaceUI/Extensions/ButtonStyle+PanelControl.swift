@@ -25,11 +25,11 @@ extension PanelControlButtonStyle where ControlShape == Circle {
     public init(
         _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
-        fill: some ShapeStyle,
+        fill: Color,
         isExpanded: Bool = false,
         icon: Icon? = nil
     ) {
-        self.init(highlight, role: role, in: Circle(), fill: AnyShapeStyle(fill), isExpanded: isExpanded, icon: icon)
+        self.init(highlight, role: role, in: Circle(), fill: fill, isExpanded: isExpanded, icon: icon)
     }
 }
 
@@ -53,11 +53,12 @@ extension PanelControlButtonStyle {
         _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
         in shape: ControlShape,
-        fill: some ShapeStyle,
+        fill: Color,
         isExpanded: Bool = false,
         icon: Icon? = nil
     ) {
-        self.init(highlight, role: role, in: shape, fill: AnyShapeStyle(fill), isExpanded: isExpanded, icon: icon)
+        // Pass as `Color?` so this forwards to the designated init rather than itself.
+        self.init(highlight, role: role, in: shape, fill: fill as Color?, isExpanded: isExpanded, icon: icon)
     }
 }
 
@@ -87,7 +88,7 @@ extension ButtonStyle where Self == PanelControlButtonStyle<Circle> {
     public static func trafficLight(
         _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
-        fill: some ShapeStyle,
+        fill: Color,
         isExpanded: Bool = false,
         icon: Icon? = nil
     ) -> Self {
@@ -113,7 +114,7 @@ extension ButtonStyle {
         _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
         in shape: ControlShape,
-        fill: some ShapeStyle,
+        fill: Color,
         isExpanded: Bool = false,
         icon: Icon? = nil
     ) -> Self where Self == PanelControlButtonStyle<ControlShape> {
