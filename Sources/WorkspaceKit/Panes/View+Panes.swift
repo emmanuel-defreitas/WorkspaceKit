@@ -54,6 +54,8 @@ public struct PanesView: View {
                     let isHidden = zoomedPaneID != nil && !isZoomed
                     let frame = isZoomed ? bounds : geometry.panes[pane.id] ?? .zero
                     let isTopLeading = isZoomed || Self.isTopLeading(unitFrames[pane.id])
+                    var width: CGFloat { isLifted ? frame.width / 1.5 : frame.width }
+                    var height: CGFloat { isLifted ? frame.height / 1.5 : frame.height }
 
                     PaneCellView(
                         pane: pane, namespace: glassNamespace, tab: tab,
@@ -61,8 +63,10 @@ public struct PanesView: View {
                     ) {
                         drop(on: drag.flatMap { target(for: $0, in: geometry) })
                     }
-                    .frame(width: frame.width, height: frame.height)
+
+                    .frame(width: width, height: height)
                     .offset(x: frame.minX, y: frame.minY)
+
                     // Panes are glass, so anything left under a zooming pane shows through
                     // it. The others fade out before it has grown over them, and fade back
                     // in once it has shrunk most of the way.
@@ -72,6 +76,7 @@ public struct PanesView: View {
                     .zIndex(isLifted ? 4 : (isZoomed || raisedPaneID == pane.id ? 1 : 0))
                     .transaction { if isLifted { $0.animation = nil } }
                     .transition(PaneReveal(frame: frame, edge: PaneReveal.outerEdge(of: frame, in: bounds)))
+
                 }
 
                 if zoomedPaneID == nil {

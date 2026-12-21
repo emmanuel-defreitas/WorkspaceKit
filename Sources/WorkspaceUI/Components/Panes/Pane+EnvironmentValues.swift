@@ -20,4 +20,7 @@ extension EnvironmentValues {
 
     @Entry
     public var canZoom: Bool = false
+
+    @Entry
+    public var isDragging: Bool = false
 }

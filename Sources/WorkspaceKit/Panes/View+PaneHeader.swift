@@ -93,6 +93,7 @@ struct PaneHeaderView: View {
         .accessibilityIdentifier("workspace.header.\(pane.id)")
         .accessibilityLabel(pane.title)
         .accessibilityValue(pane.description ?? "")
+        .environment(\.isDragging, isDragging)
     }
 
     private var isPointerOnHeader: Bool { isHoveringTitle && tab.canMovePanes }
@@ -147,22 +148,20 @@ struct PaneHeaderView: View {
     private var moveGesture: some Gesture {
         DragGesture(minimumDistance: PaneTheme.dragThreshold, coordinateSpace: .named(PaneDrag.space))
         .updating($gestureActive) { _, active, _ in active = true }
-            .onChanged { value in
-            if escapeMonitor == nil {
-                escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
-                    guard event.charactersIgnoringModifiers == "\u{1b}" else { return event }
-                    MainActor.assumeIsolated { drag = nil }
-                    return nil
-                }
-            } else if !isDragging {
-                return
-            }
+        .onChanged { value in
+                if escapeMonitor == nil {
+                    escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+                        guard event.charactersIgnoringModifiers == "\u{1b}" else { return event }
+                        MainActor.assumeIsolated { drag = nil }
+                        return nil
+                    }
+                } else if !isDragging { return }
             drag = PaneDrag(
                 paneID: pane.id, startLocation: value.startLocation, location: value.location)
             }
             .onEnded { _ in
-            if isDragging { onDragEnded() }
-            finishGesture()
+                if isDragging { onDragEnded() }
+                finishGesture()
             }
     }
 
