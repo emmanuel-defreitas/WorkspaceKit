@@ -23,6 +23,9 @@ let package = Package(
         .package(url: "https://github.com/Rspoon3/SFSymbols.git", from: "3.2.1"),
         .package(url: "https://github.com/kevinhermawan/ViewCondition.git", from: "2.0.1"),
         .package(url: "https://github.com/krzysztofzablocki/Inject", from: "1.0.0"),
+        .package(url: "https://github.com/siteline/SwiftUI-Introspect.git", from: "27.2.0"),
+        .package(url: "https://github.com/divadretlaw/WindowSceneReader.git", from: "3.3.0")
+
     ],
     targets: [
         .macro(name: "ActionKitMacros", dependencies: [
@@ -46,6 +49,7 @@ let package = Package(
             .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
             .enableUpcomingFeature("InferIsolatedConformances"),
         ]),
+
         .target(name: "WorkspaceCore", dependencies: [
             "ActionKit", "WorkspaceUI", "Boutique", "SwifterSwift",
             .product(name: "TabRouting", package: "TabBarKit"),
@@ -53,6 +57,8 @@ let package = Package(
         .target(name: "WorkspaceKit", dependencies: [
             "WorkspaceCore", "ViewCondition", "WorkspaceKitMacros",
             .product(name: "TabBarKit", package: "TabBarKit"),
+            .product(name: "SwiftUIIntrospect", package: "swiftui-introspect"),
+            .product(name: "WindowSceneReader", package: "windowscenereader"),
             .product(name: "Inject", package: "Inject"),
         ], swiftSettings: settings),
         .testTarget(name: "ActionKitTests", dependencies: [

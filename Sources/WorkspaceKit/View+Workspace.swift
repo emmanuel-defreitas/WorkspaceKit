@@ -10,6 +10,7 @@ import SwiftUI
 import TabBarKit
 import Boutique
 import ViewCondition
+import WindowSceneReader
 import Inject
 
 /// A window's sidebar and tiled panes in a shared well.
@@ -74,6 +75,7 @@ public struct WorkspaceView: View {
             .environment(\.paneContentStore, workspacePaneContentStore ?? paneContentStore)
             .environment(sidebarStore)
             .enableInjection()
+            .captureWindow()
     }
 
     /// Shape that wraps both sidebar ans workspace

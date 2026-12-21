@@ -12,6 +12,7 @@ import WorkspaceCore
 import Combine
 import Inject
 import WorkspaceKit
+import WindowSceneReader
 
 @available(anyAppleOS 27.0, *)
 @main
@@ -22,6 +23,7 @@ struct ExampleApp: App {
     @State private var appOverridesAppearance = false
     @State private var selectedMode: ColorScheme?
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.isDragging) private var isDragging
     @State private var showModePicker: Bool = false
 
     init() {
@@ -52,7 +54,7 @@ struct ExampleApp: App {
             .containerBackground(.thinMaterial, for: .window)
             // Demo only: the window's own background, border and shadow go while the
             // sidebar is closed, so the panes float on their own.
-            .background { WindowChrome(isBare: !preferences.isSidebarVisible) }
+            //.background { WindowChrome(isBare: !preferences.isSidebarVisible, canDragPane: !isDragging) }
             .toolbar {
                 ToolbarItem(id: "uyguty", placement: .navigation) {
                     sidebarButton
@@ -74,6 +76,7 @@ struct ExampleApp: App {
                 }
             }
             .preferredColorScheme(selectedMode)
+
         }
         .defaultSize(width: 1080, height: 680)
         .windowStyle(.hiddenTitleBar)
@@ -103,6 +106,12 @@ struct ExampleApp: App {
 /// leaves the window to its host.
 private struct WindowChrome: NSViewRepresentable {
     let isBare: Bool
+    let canDragPane: Bool
+
+    init(isBare: Bool, canDragPane: Bool) {
+        self.isBare = isBare
+        self.canDragPane = canDragPane
+    }
 
     func makeNSView(context: Context) -> WindowChromeView {
         WindowChromeView()
@@ -110,6 +119,7 @@ private struct WindowChrome: NSViewRepresentable {
 
     func updateNSView(_ view: WindowChromeView, context: Context) {
         view.isBare = isBare
+        view.canDragPane = canDragPane
     }
 }
 
@@ -118,17 +128,16 @@ private final class WindowChromeView: NSView {
     var isBare = false {
         didSet { apply() }
     }
+    var canDragPane: Bool = true
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-
         apply()
     }
 
     private func apply() {
         guard let window else { return }
-      //  window.isOpaque = !isBare
-        window.isMovableByWindowBackground = true
+    //    window.isMovableByWindowBackground = canDragPane
     }
 }
 

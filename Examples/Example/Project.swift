@@ -5,8 +5,7 @@ let project = Project(
     // Reference the repository root as a local Swift package so library edits
     // show up in the example immediately.
     packages: [
-        .package(path: "../.."),
-        .package(url: "https://github.com/krzysztofzablocki/Inject", from: "1.0.0"),
+        .package(path: "../..")
     ],
     settings: .settings(base: [
         "MARKETING_VERSION": "0.1.0",
@@ -29,6 +28,7 @@ let project = Project(
                 .package(product: "WorkspaceCore"),
                 .package(product: "WorkspaceUI"),
                 .package(product: "Inject"),
+                .package(product: "SwiftUIIntrospect")
             ]
         ),
     ]

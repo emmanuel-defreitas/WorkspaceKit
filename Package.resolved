@@ -1,5 +1,5 @@
 {
-  "originHash" : "55847a4ef8147f8a26857a0f3ddc82c024e8f54e31c136eb5d7d0892799b7868",
+  "originHash" : "e136afbd63dd2f8498e71a8b0e391255896bfc50cae4096e98a7668891e49d7d",
   "pins" : [
     {
       "identity" : "bodega",
@@ -74,6 +74,15 @@
       }
     },
     {
+      "identity" : "swiftui-introspect",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/siteline/SwiftUI-Introspect.git",
+      "state" : {
+        "revision" : "a2b5e92c15dbfe009b48df15cb830e868c723ed4",
+        "version" : "27.2.0"
+      }
+    },
+    {
       "identity" : "tabbarkit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/emmanuel-defreitas/TabBarKit.git",
@@ -89,6 +98,24 @@
       "state" : {
         "revision" : "e4342ca47cef22c5bdfb7d67de4fca3b3e747891",
         "version" : "2.0.1"
+      }
+    },
+    {
+      "identity" : "windowreader",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/divadretlaw/WindowReader",
+      "state" : {
+        "revision" : "58ff2db81e17fd39d40c325dafd8b962c363ad5f",
+        "version" : "3.1.0"
+      }
+    },
+    {
+      "identity" : "windowscenereader",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/divadretlaw/WindowSceneReader.git",
+      "state" : {
+        "revision" : "35441047ff4134838a884a30d613cfbd6291a5fa",
+        "version" : "3.3.0"
       }
     }
   ],
