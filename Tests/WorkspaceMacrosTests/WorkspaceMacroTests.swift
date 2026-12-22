@@ -26,7 +26,7 @@ final class WorkspaceMacroTests: XCTestCase {
 struct FileExplorer { }
 
 /// This workspace's stable identity.
-nonisolated static let workspaceID = Workspace.ID(uuidString: "0000000000007000a26ffd3857e38d24")!
+nonisolated static let workspaceID = Workspace.ID(uuidString: "00000000-0000-7000-a26f-fd3857e38d24")!
 
 /// What this workspace is called, until the host renames it.
 static let title = "File Explorer"
@@ -35,9 +35,7 @@ static let title = "File Explorer"
 static let workspaceDescription: String? = nil
 
 /// The kinds this workspace allows, `@Paneable` views named in `panes:`.
-static let allowedPaneKinds: [PaneKind] = [
-    
-]
+static let allowedPaneKinds: [PaneKind] = []
 
 /// Adds this workspace to the collection when it isn't there yet, and
 /// seeds it with one tab.
@@ -61,7 +59,7 @@ static func install(in collection: inout WorkspaceCollection) {
 public struct ReadingRoom { }
 
 /// This workspace's stable identity.
-public nonisolated static let workspaceID = Workspace.ID(uuidString: "0000000000007000aa9a554ebd89bebc")!
+public nonisolated static let workspaceID = Workspace.ID(uuidString: "00000000-0000-7000-aa9a-554ebd89bebc")!
 
 /// What this workspace is called, until the host renames it.
 public static let title = "Reading Room"
@@ -70,9 +68,7 @@ public static let title = "Reading Room"
 public static let workspaceDescription: String? = nil
 
 /// The kinds this workspace allows, `@Paneable` views named in `panes:`.
-public static let allowedPaneKinds: [PaneKind] = [
-    
-]
+public static let allowedPaneKinds: [PaneKind] = []
 
 /// Adds this workspace to the collection when it isn't there yet, and
 /// seeds it with one tab.
