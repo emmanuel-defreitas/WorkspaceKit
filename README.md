@@ -19,9 +19,9 @@ Use WorkspaceKit to tile SwiftUI documents, web views and tools in a macOS windo
 
 ![Resize the photograph and move the mission guide below the notes](assets/drag.gif)
 
-| Zoom and restore with ⇧⌘Return | Split down with ⇧⌘D and write a note |
+| Page through photos and zoom with ⇧⌘Return | Split down with ⇧⌘D and write a note |
 | --- | --- |
-| ![The photograph fills the tab, then the layout returns](assets/panes.gif) | ![A scratchpad opens below the photograph](assets/split.gif) |
+| ![The contact sheet moves from Earthrise to Earth and the lunar far side, then returns to the split layout](assets/panes.gif) | ![A scratchpad opens below the photograph](assets/split.gif) |
 
 [Watch all three videos in DocC](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspacekit/lunaratlas/)
 
@@ -42,7 +42,7 @@ tuist generate
 
 ### 1. Add the package
 
-In Xcode, add `https://github.com/emmanuel-defreitas/WorkspaceKit.git`. Select the branch that matches this checkout. For a local SwiftPM consumer, add `.package(path: "../WorkspaceKit")` under package dependencies and link these products in the app target.
+In Xcode, add `https://github.com/emmanuel-defreitas/WorkspaceKit.git`. Select version 0.2.0 or later in the 0.2 series. For a local SwiftPM consumer, add `.package(path: "../WorkspaceKit")` under package dependencies and link these products in the app target.
 
 ```swift
 .product(name: "WorkspaceKit", package: "WorkspaceKit"),

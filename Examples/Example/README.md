@@ -23,7 +23,7 @@ open ExampleDerivedData/Build/Products/Debug/Example.app
 
 ## Try it
 
-1. Edit **Field notes** and browse the photos using the arrows below **Contact sheet**.
+1. Edit **Field notes** and browse the photos by swiping or clicking the arrows in **Contact sheet**.
 2. Click **Crew** in the local **Mission guide**. Drag its header to the bottom of the notes.
 3. Focus a photograph and press **⇧⌘Return** twice to zoom and restore it.
 4. Press **⇧⌘D** to open a scratchpad below it. Drag the divider to resize and double-click to balance.
