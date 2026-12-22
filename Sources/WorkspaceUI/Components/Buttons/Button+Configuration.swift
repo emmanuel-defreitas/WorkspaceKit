@@ -38,9 +38,13 @@ public extension ButtonView {
 
     /// Metrics of the button.
     enum Size: CaseIterable {
+        /// A compact size for dense inline controls.
         case mini
+        /// A small size for secondary actions.
         case small
+        /// A regular size for common actions.
         case medium
+        /// A larger size for prominent controls.
         case large
     }
 
@@ -55,6 +59,7 @@ public extension ButtonView {
 
 public extension ButtonView.Size {
 
+    /// The title font for this button size.
     var font: Font {
         switch self {
                 case .mini: .caption
@@ -97,6 +102,7 @@ public extension ButtonView.Size {
     /// Space between the icon and the label under it in a `vertical` button.
     var verticalSpacing: CGFloat { 3 }
 
+    /// Space between the label and the horizontal edges.
     var horizontalPadding: CGFloat {
         switch self {
                 case .mini: 7
@@ -106,6 +112,7 @@ public extension ButtonView.Size {
         }
     }
 
+    /// Rounding applied to the button background at this size.
     var cornerRadius: CGFloat {
         switch self {
                 case .mini: 8
@@ -116,6 +123,7 @@ public extension ButtonView.Size {
         }
     }
 
+    /// The gap between the symbol and label.
     var iconSpacing: CGFloat {
         switch self {
                 case .mini: 2

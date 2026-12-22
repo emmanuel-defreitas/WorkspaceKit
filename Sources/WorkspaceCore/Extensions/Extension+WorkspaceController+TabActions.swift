@@ -17,6 +17,7 @@ public extension WorkspaceController {
         update { $0.addTab() }
     }
 
+    /// Shows the tab with this identity in the current workspace.
     func selectTab(_ tabID: WorkspaceTab.ID) {
         update { $0.selectTab(tabID) }
     }
@@ -38,6 +39,7 @@ public extension WorkspaceController {
         }
     }
 
+    /// Keeps the named tab and closes the others in this workspace.
     func closeOtherTabs(keeping tabID: WorkspaceTab.ID) {
         update { $0.closeOtherTabs(keeping: tabID) }
     }

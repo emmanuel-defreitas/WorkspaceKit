@@ -9,6 +9,7 @@ import SwiftUI
 
 /// Metrics of the workspace's sidebar.
 public enum SidebarTheme {
+    /// Initial sidebar width before the user adjusts it.
     public static let defaultWidth: Double = 240
     /// The narrowest and widest the sidebar gets when its edge is dragged.
     public static let widthRange: ClosedRange<Double> = 180...360
@@ -19,7 +20,9 @@ public enum SidebarTheme {
 
     // MARK: - Rows, after Rex's sidebar
 
+    /// The height reserved for a sidebar row.
     public static let rowHeight: CGFloat = 34
+    /// The corner radius of a sidebar row background.
     public static let rowCornerRadius: CGFloat = 16
     /// Space between a row's edges and what it holds. Section names line up with it.
     public static let rowInset: CGFloat = 8
@@ -41,10 +44,13 @@ public enum SidebarTheme {
     public static let tabSpacing: CGFloat = 6
     /// Width and height of the card behind a row's icon.
     public static let chipSide: CGFloat = 20
+    /// The corner radius of a sidebar chip.
     public static let chipCornerRadius: CGFloat = 6
     /// Width and height of the icon on the card.
     public static let chipIconSide: CGFloat = 16
+    /// Spacing between the chip artwork and its title.
     public static let chipTitleSpacing: CGFloat = 8
+    /// Outline style for a sidebar chip.
     public static let chipStroke = Color.primary.opacity(0.14)
 
     /// The card behind a row's icon. The pane on show gets the accent color, so it stands out.
@@ -63,6 +69,7 @@ public enum SidebarTheme {
     public static let groupHeaderHeight: CGFloat = 34
     /// Width and height of the tab icon before the name.
     public static let groupIconSide: CGFloat = 16
+    /// The gap between the group icon and neighboring content.
     public static let groupIconSpacing: CGFloat = 7
     /// Width and height of the arrow that says whether the section is folded.
     public static let groupArrowSide: CGFloat = 12
@@ -92,6 +99,7 @@ public enum SidebarTheme {
     public static let previewSourceSize = CGSize(width: 560, height: 350)
     /// Height of the pane's name above the miniature.
     public static let previewHeaderHeight: CGFloat = 20
+    /// Vertical spacing between preview elements.
     public static let previewSpacing: CGFloat = 6
     /// Space between the sidebar's trailing edge and the quick view.
     public static let previewDistance: CGFloat = 8
@@ -102,6 +110,7 @@ public enum SidebarTheme {
         return .primary.opacity(0.08)
     }
 
+    /// Constrains a proposed sidebar width to the supported range.
     public static func clampedWidth(_ width: Double) -> Double {
         guard width.isFinite else { return defaultWidth }
         return min(max(width, widthRange.lowerBound), widthRange.upperBound)

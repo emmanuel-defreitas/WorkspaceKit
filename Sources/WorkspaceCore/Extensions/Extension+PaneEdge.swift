@@ -20,6 +20,7 @@ public extension PaneEdge {
         }
     }
 
+    /// The arrow key corresponding to this direction.
     var arrowKey: KeyEquivalent {
         switch self {
         case .left: .leftArrow

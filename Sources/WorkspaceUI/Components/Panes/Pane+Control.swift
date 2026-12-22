@@ -30,7 +30,9 @@ public struct PaneWindowControls: View {
     public let arrangeOptions: [PaneSplitOption]
         /// Any custom options the app adds below Expand, in order. Empty hides them.
     public let slots: [PaneWindowControlsSlot]
+    /// Requests a switch between zoom and the tiled layout.
     public let onZoom: () -> Void
+    /// Requests removal of this pane from the host.
     public let onClose: () -> Void
 
     @State private var isZoomHovered = false
@@ -198,6 +200,7 @@ public struct PaneSplitOption: Identifiable {
     public let label: String
         /// False while the option can't be taken now; the tile is then dimmed.
     public let isEnabled: Bool
+    /// Performs this option when the user selects its tile.
     public let action: () -> Void
 
     public var id: String { label }

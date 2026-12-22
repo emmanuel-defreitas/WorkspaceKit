@@ -10,7 +10,7 @@ import Foundation
 /// What kind of pane a view is, saved with the workspace layout.
 ///
 /// A kind is a stable identifier the host registers with a renderer. Panes opened
-/// through ``WorkspaceController/openPane(of:)`` remember their kind across launches,
+/// through ``WorkspaceController/openPane(of:title:icon:toward:)`` remember their kind across launches,
 /// while panes opened through the split buttons keep the tab's default kind.
 nonisolated public struct PaneKind: Hashable, Codable, Sendable, RawRepresentable, CustomStringConvertible {
     public let rawValue: String

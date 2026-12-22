@@ -17,6 +17,8 @@ public struct ChatEmptyView: View {
 
     @Environment(\.chatIcons) private var icons
 
+    /// Offers prompts to seed an empty conversation.
+    ///
     /// - Parameters:
     ///   - suggestions: Messages offered as buttons, in the order given.
     ///   - onPick: Called with the suggestion that was clicked.

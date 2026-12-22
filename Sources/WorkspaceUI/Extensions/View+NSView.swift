@@ -29,17 +29,21 @@ private struct WindowChromeModifier: ViewModifier {
     }
 }
 
+/// A style token used by the presented-window modifier to request a clear background.
 public struct TransparentWindowStyle: WindowStyle {
     public typealias _Body = AnyView
 
+    /// Creates a transparent presentation style.
     public init () { }
 }
 
 extension WindowStyle where Self == TransparentWindowStyle {
+    /// The clear-background presentation style.
     public static var transparent: TransparentWindowStyle { .init() }
 }
 
 extension View {
+    /// Clears the hosting window’s background by attaching an AppKit view.
     public func presentedWindowStyle(_ style: TransparentWindowStyle) -> some View {
         modifier(WindowChromeModifier())
     }

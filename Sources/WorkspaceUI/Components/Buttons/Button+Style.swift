@@ -134,7 +134,7 @@ private struct ButtonViewBody: View {
 ///   in front, and shows its glyph on hover, as the window's controls do.
 /// - With ``PaneControlHighlight/onHover`` it's a gray dot at rest, and takes its color and
 ///   glyph together on hover.
-/// - Hover over a group of lights wrapped in ``View/panelControlGroup()`` lights them all.
+/// - Hover over a group of lights wrapped in `.panelControlGroup()` lights them all.
 public struct PanelControlButtonStyle<ControlShape: InsettableShape>: ButtonStyle {
     let highlight: PaneControlHighlight
     let role: PaneControlButtonRole

@@ -14,6 +14,7 @@ public struct ChatTypingView: View {
 
     private static let dots = [0, 1, 2]
 
+    /// Creates the progress indicator shown while a response is pending.
     public init() {}
 
     public var body: some View {

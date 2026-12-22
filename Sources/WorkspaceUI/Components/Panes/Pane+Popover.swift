@@ -8,6 +8,7 @@
 import SwiftUI
 import AppKit
 
+/// Presents split choices, arrangement tiles, zoom and optional host commands.
 public struct PanePopover: View {
 
     private let splits: [PaneSplitOption]
@@ -26,6 +27,7 @@ public struct PanePopover: View {
     private var onArrangeChange: ((PaneSplitOption) -> Void)?
     private var onZoom: () -> Void
 
+    /// Creates a popover with split and arrangement choices plus extra commands.
     public init(
         splits: [PaneSplitOption],
         arrangeOptions: [PaneSplitOption],
@@ -42,6 +44,7 @@ public struct PanePopover: View {
         self.onZoom = onZoom
     }
 
+    /// Presents split and arrangement choices without extra command slots.
     public init(
         splits: [PaneSplitOption],
         arrangeOptions: [PaneSplitOption],
@@ -57,6 +60,7 @@ public struct PanePopover: View {
         self.onZoom = onZoom
     }
 
+    /// Presents self-contained options and slots with a separate zoom handler.
     public init(
         splits: [PaneSplitOption],
         slots: [PaneWindowControlsSlot],
@@ -71,6 +75,7 @@ public struct PanePopover: View {
         self.onZoom = onZoom
     }
 
+    /// Presents split choices and extra commands without an arrangement grid.
     public init(
         splits: [PaneSplitOption],
         slots: [PaneWindowControlsSlot],
@@ -85,6 +90,7 @@ public struct PanePopover: View {
         self.onZoom = onZoom
     }
 
+    /// Presents only split choices and the zoom command.
     public init(
         splits: [PaneSplitOption],
         onSplit: @escaping (PaneSplitOption) -> Void,

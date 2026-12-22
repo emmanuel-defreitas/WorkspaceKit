@@ -9,19 +9,17 @@ import WorkspaceCore
 import SwiftUI
 import SwifterSwift
 
-/// The surface of one pane: a rounded sheet of shaded material.
+/// A rounded glass surface that clips the hosted document to its assigned pane.
 ///
-/// It's a material and not glass because glass darkens when its window leaves the front,
-/// and nothing turns that off. A material can be held in its active look.
-///
-/// A pane without focus fades its content and takes a faint dark fill; the focused pane is
-/// clear. Nothing outlines it: focus shows only through that fade. Panes in a window that isn't in front fade
-/// a step further.
+/// Use a shared namespace for sibling surfaces. Focus and sidebar visibility
+/// determine the background material. Overlay the header outside the content clip.
 public struct PaneSurfaceView<Content: View>: View {
-    /// Creates the workspace component from host inputs.
+    /// Wraps a document in a focus-aware surface using the shared glass namespace.
     public init(isFocused: Bool, namespace: Namespace.ID, @ViewBuilder content: () -> Content) { self.isFocused = isFocused; self.namespace = namespace; self.content = content() }
 
+    /// Whether the surface belongs to the focused pane.
     public let isFocused: Bool
+    /// The namespace shared by glass surfaces in one layout.
     public let namespace: Namespace.ID
     @ViewBuilder var content: Content
 

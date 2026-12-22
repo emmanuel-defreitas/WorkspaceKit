@@ -15,6 +15,7 @@ public extension WorkspaceController {
         updateCollection { $0.add() }
     }
 
+    /// Shows a workspace in the current collection by ID.
     func selectWorkspace(_ workspaceID: Workspace.ID) {
         updateCollection { $0.select(workspaceID) }
     }

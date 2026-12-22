@@ -1,19 +1,56 @@
 # ``WorkspaceCore``
 
-Model, mutate and persist workspace collections without importing an application.
+Manage workspaces, tabs, pane layout, selection and persistence as Swift values.
 
 ## Overview
 
-Use ``WorkspaceController/init(preferences:read:write:)`` with direct observable host read/write closures, or ``WorkspaceController/init(preferences:storage:)`` for Boutique persistence. Supply the same isolated UserDefaults suite to preferences and controller in tests. Collection writes are synchronous so they participate in the layout animation. The persisted representation retains its original keys.
+Use ``WorkspaceController`` to coordinate a window. Its ``WorkspaceCollection`` contains workspaces, each workspace owns its tabs, and each tab holds a binary split tree and a flat list of panes. Host documents remain separate from these Codable layout values.
 
 ## Topics
 
-### Integration
+### Integration guides
+
+- <doc:Storage>
+- <doc:Navigation>
+- <doc:Layout>
+
+### State and preferences
 
 - ``WorkspaceController``
 - ``WorkspacePreferences``
 - ``WorkspaceCollection``
 - ``Workspace``
 - ``WorkspaceTab``
+- ``WorkspaceAction``
+- ``PaneMotion``
+- ``PaneHeaderVisibility``
+- ``SidebarStore``
+- ``SidebarSection``
+
+### Content and identity
+
 - ``Pane``
+- ``PanePlace``
+- ``PaneKind``
+- ``PaneKindRegistry``
+- ``PaneContext``
+
+### Geometry and interaction
+
+- ``FixedPanes``
 - ``PaneLayout``
+- ``PaneLayoutRegion``
+- ``PaneGeometry``
+- ``PaneSplit``
+- ``PaneSplitPlacement``
+- ``PaneAxis``
+- ``PaneEdge``
+- ``PaneDrag``
+- ``PaneDropTarget``
+- ``PaneDropZone``
+
+### SwiftUI integration
+
+- ``PaneTheme``
+- ``SidebarTheme``
+- ``AnyButtonStyle``

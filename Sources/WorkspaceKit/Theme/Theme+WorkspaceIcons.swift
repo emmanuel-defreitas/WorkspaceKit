@@ -25,5 +25,6 @@ public struct WorkspaceIcons {
 
 /// The icon palette used throughout panes and the sidebar.
 public extension EnvironmentValues {
+    /// The symbol replacements visible to workspace controls in this subtree.
     @Entry var workspaceIcons: WorkspaceIcons = .system
 }

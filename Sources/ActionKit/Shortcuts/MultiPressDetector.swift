@@ -19,11 +19,13 @@ public struct MultiPressDetector: Sendable {
 
     /// How many presses fire the detector.
     public let count: Int
+    /// The longest gap in seconds between consecutive presses.
     public let interval: TimeInterval
 
     private var presses = 0
     private var lastPress: TimeInterval?
 
+    /// Counts consecutive presses within the specified interval.
     public init(count: Int, interval: TimeInterval = MultiPressDetector.defaultInterval) {
         self.count = max(count, 1)
         self.interval = interval

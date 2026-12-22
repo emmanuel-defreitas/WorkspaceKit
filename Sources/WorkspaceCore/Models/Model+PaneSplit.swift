@@ -10,7 +10,7 @@ import Foundation
 
 /// A node of the layout tree that divides its area between two subtrees.
 nonisolated public struct PaneSplit: Identifiable, Equatable, Codable, Sendable {
-    /// Creates a value from its geometry inputs.
+    /// Divides a layout along the given axis, assigning the specified fraction to the first child.
     public init(id: UUID, axis: PaneAxis, ratio: CGFloat, first: PaneLayout, second: PaneLayout, isPinned: Bool = false) { self.id = id; self.axis = axis; self.ratio = ratio; self.first = first; self.second = second; self.isPinned = isPinned }
 
     public let id: UUID

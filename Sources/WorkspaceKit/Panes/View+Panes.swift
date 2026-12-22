@@ -22,9 +22,10 @@ import SwiftUI
 /// - Dragging a pane's header onto another pane places it on that side, or swaps the two
 ///   when dropped in the middle. Dragged above the panes, it moves to a tab of its own.
 public struct PanesView: View {
-    /// Creates the workspace component from host inputs.
+    /// Lays out the supplied tab using the controller and preferences from the environment.
     public init(tab: WorkspaceTab) { self.tab = tab }
 
+    /// The selected tab whose layout, focus and zoom state determine the pane frames.
     public let tab: WorkspaceTab
 
     @Environment(WorkspaceController.self) private var controller

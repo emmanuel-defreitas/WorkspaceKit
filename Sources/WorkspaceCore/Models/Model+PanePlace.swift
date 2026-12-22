@@ -13,10 +13,13 @@ import Foundation
 /// goes stale when the pane closes or its tab moves to another workspace, so it's made when
 /// it's needed and not kept.
 nonisolated public struct PanePlace: Hashable, Codable, Sendable {
-    /// Creates the workspace component from host inputs.
+    /// Combines the three persistent IDs needed to locate a pane across tabs and workspaces.
     public init(workspaceID: Workspace.ID, tabID: WorkspaceTab.ID, paneID: Pane.ID) { self.workspaceID = workspaceID; self.tabID = tabID; self.paneID = paneID }
 
+    /// The workspace containing the tab.
     public let workspaceID: Workspace.ID
+    /// The tab containing the addressed pane.
     public let tabID: WorkspaceTab.ID
+    /// The content identity within the tab.
     public let paneID: Pane.ID
 }

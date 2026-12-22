@@ -35,10 +35,12 @@ public struct AnyButtonStyle: PrimitiveButtonStyle {
     // MARK: - Shorthand
 
 extension PrimitiveButtonStyle where Self == AnyButtonStyle {
+    /// Wraps a primitive style so different branches can return the same type.
     public static func any(_ style: some PrimitiveButtonStyle) -> Self {
         Self(style)
     }
 
+   /// Adapts a button style while preserving the button’s trigger behavior.
    public static func any(custom style: some ButtonStyle) -> Self {
         Self(custom: style)
     }

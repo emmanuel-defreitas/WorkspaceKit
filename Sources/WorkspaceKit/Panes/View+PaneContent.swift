@@ -10,9 +10,10 @@ import WorkspaceCore
 
 /// What a pane shows: the host's content, or the pane's icon and name placeholder.
 public struct PaneContentView: View {
-    /// Creates the workspace component from host inputs.
+    /// Resolves the supplied pane using the nearest content store or kind registry.
     public init(pane: Pane) { self.pane = pane }
 
+    /// The pane descriptor passed to the selected renderer.
     public let pane: Pane
 
     @Environment(\.paneContentStore) private var content: PaneContentStore?

@@ -29,14 +29,13 @@ public struct WorkspaceView: View {
 
     /// Creates the workspace component with the pane's content renderer.
     ///
-    /// Equivalent to `WorkspaceView().paneContent(content)`.
+    /// This renderer also supplies the sidebar’s preview of the pane.
     public init<Content: View>(@ViewBuilder paneContent: @escaping (Pane) -> Content) {
         self.init(workspacePaneContentStore: .render { AnyView(paneContent($0)) })
     }
 
     /// Creates the workspace component with a renderer that injects a host-owned
-    /// library keyed by pane identity. Equivalent to
-    /// `WorkspaceView().paneContent(library, content: content)`.
+    /// library keyed by pane identity into the live pane and its sidebar preview.
     public init<Library: Observable, Content: View>(
         _ library: Library,
         @ViewBuilder paneContent: @escaping (Library, Pane) -> Content

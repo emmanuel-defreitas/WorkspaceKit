@@ -46,13 +46,16 @@ public enum PaneTheme {
     public static let liftBackground = Color.systemWindowBackground
     /// Separate the dragged pane from the stationary drop target.
     public static let liftShadow = Color.black.opacity(0.2)
+    /// Blur radius of the shadow under a lifted pane.
     public static let liftShadowRadius: CGFloat = 6
+    /// Vertical displacement of the lifted pane’s shadow.
     public static let liftShadowOffset: CGFloat = 2
     /// How far the pointer travels before a press on a header becomes a drag.
     public static let dragThreshold: CGFloat = 4
     /// How close to a pane's middle, as a share of its size, a drop swaps instead of splits.
     public static let swapZoneReach: CGFloat = 0.18
 
+    /// The rounded outline shared by the surface and content clip.
     public static var shape: RoundedRectangle {
         RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
     }
@@ -69,7 +72,9 @@ public enum PaneTheme {
     /// (`#CCCCCC` in light mode).
     public static let surfaceShade = Color.black.opacity(0.14)
 
+    /// The reference pane background in light appearance.
     public static let surfaceLight = Color(red: 0.969, green: 0.969, blue: 0.969)
+    /// The reference pane background in dark appearance.
     public static let surfaceDark = Color(red: 0.133, green: 0.133, blue: 0.141)
 
 
@@ -88,6 +93,7 @@ public enum PaneTheme {
         .regular.tint(Color.systemWindowBackground.opacity(scheme == .dark ? 0.50 : 0.65))
     }
 
+    /// Chooses a reference pane background for the current appearance.
     public static func surfaceColor(for scheme: ColorScheme) -> Color {
         if scheme == .dark {
             surfaceDark
@@ -117,6 +123,7 @@ public enum PaneTheme {
     public static let dividerHighlight = Color.accentColor.opacity(0.5)
     /// Fill and outline of the area a dragged pane would land in.
     public static let dropFill = Color.accentColor.opacity(0.16)
+    /// The outline color of a proposed drop destination.
     public static let dropStroke = Color.accentColor.opacity(0.7)
 
     // MARK: - Motion

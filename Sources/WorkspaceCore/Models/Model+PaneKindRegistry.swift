@@ -11,7 +11,7 @@ import WorkspaceUI
 
 /// The host's named pane kinds, shared by live panes and sidebar previews.
 ///
-/// Register each kind once, then open panes with ``WorkspaceController/openPane(of:)``
+/// Register each kind once, then open panes with ``WorkspaceController/openPane(of:title:icon:toward:)``
 /// or let tabs default to the untitled placeholder. The registry is an `@Observable`
 /// reference: the host owns its lifetime alongside the controller.
 @MainActor
@@ -26,6 +26,7 @@ public final class PaneKindRegistry {
 
     private var renderers: [PaneKind: @MainActor (PaneContext) -> AnyView]
 
+    /// Starts a registry with the untitled kind and its empty renderer.
     public init() {
         kinds = [PaneKind()]
         allowedByWorkspace = [:]

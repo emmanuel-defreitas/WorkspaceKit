@@ -32,7 +32,7 @@ nonisolated public extension Workspace {
     ///
     /// A pane counts when its middle is in the top-leading half of both axes, within
     /// `tolerance`. Ties keep reading order. Frames are the unit coordinates
-    /// ``PaneLayout/unitFrames`` reports.
+    /// ``PaneLayout/unitFrames(in:)`` reports.
     func topLeadingPanes(tolerance: CGFloat = 0.0001) -> [PaneRegion] {
         paneRegions
             .filter { $0.region.isTopLeading(tolerance: tolerance) }
@@ -46,6 +46,7 @@ nonisolated public struct PaneLayoutRegion: Equatable, Sendable {
     /// The pane's frame in unit coordinates, origin at the layout's top-leading corner.
     public var frame: CGRect
 
+    /// Describes a pane using a frame in normalized layout coordinates.
     public init(frame: CGRect) {
         self.frame = frame
     }

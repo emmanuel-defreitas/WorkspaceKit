@@ -10,6 +10,7 @@ import Foundation
 
 /// Where one split sits, and how its area divides.
 nonisolated public struct PaneSplitPlacement: Identifiable, Equatable, Sendable {
+    /// The divider’s split, including its axis, children and ratio.
     public var split: PaneSplit
     /// The split's whole area.
     public var rect: CGRect

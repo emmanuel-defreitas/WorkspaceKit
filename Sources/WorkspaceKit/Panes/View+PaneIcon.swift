@@ -14,9 +14,10 @@ import SwiftUI
 public struct PaneIconView: View {
     @Environment(\.workspaceIcons) private var icons
 
-    /// Creates the workspace component from host inputs.
+    /// Draws a workspace symbol at the requested size in points.
     public init(icon: Icon, side: CGFloat = PaneTheme.iconSide) { self.icon = icon; self.side = side }
 
+    /// The saved or fallback symbol to display.
     public let icon: Icon
     /// The icon's width and height.
     public var side: CGFloat = PaneTheme.iconSide

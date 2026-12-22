@@ -14,7 +14,9 @@ import Foundation
 /// Every method returns a new tree and leaves the receiver alone, so a tab can swap its layout
 /// in one assignment that SwiftUI animates as a whole.
 nonisolated public indirect enum PaneLayout: Equatable, Codable, Sendable {
+    /// A leaf referring to a pane in the tab’s content list.
     case pane(Pane.ID)
+    /// A branch that divides a rectangle between two child layouts.
     case split(PaneSplit)
 
     // MARK: - Queries
@@ -27,6 +29,7 @@ nonisolated public indirect enum PaneLayout: Equatable, Codable, Sendable {
         }
     }
 
+    /// Checks whether a leaf in this tree has the requested identity.
     public func contains(_ paneID: Pane.ID) -> Bool {
         switch self {
         case let .pane(id): id == paneID

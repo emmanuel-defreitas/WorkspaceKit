@@ -16,6 +16,7 @@ import SwiftUI
 public struct ChatMessageView: View {
     private let message: ChatMessage
 
+    /// Displays one message using the alignment and styling for its role.
     public init(message: ChatMessage) {
         self.message = message
     }

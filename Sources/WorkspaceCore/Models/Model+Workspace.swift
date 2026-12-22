@@ -26,12 +26,15 @@ import TabRouting
 /// What the workspace can be asked without changing it is in `Workspace+Queries.swift`.
 nonisolated public struct Workspace: Identifiable, Equatable, Codable, Sendable {
     public let id: UUID
+    /// The user-facing name of the workspace.
     public var name: String
+    /// Tabs in display order with pinned tabs first.
     public private(set) var tabs: [WorkspaceTab]
+    /// The stable identity of the selected tab.
     public private(set) var selectedTabID: WorkspaceTab.ID
 
     /// The kind of pane new panes opened by hand get. Panes opened through
-    /// ``WorkspaceController/openPane(of:)`` record their own kind instead.
+    /// ``WorkspaceController/openPane(of:title:icon:toward:)`` record their own kind instead.
     /// Saved with the workspace; a save without it reads as the default kind.
     public var defaultPaneKind: PaneKind = PaneKind()
 
@@ -113,24 +116,31 @@ nonisolated public struct Workspace: Identifiable, Equatable, Codable, Sendable 
         }
     }
 
+    /// Selects a tab by ID, discarding a previous untouched tab when applicable.
     public mutating func selectTab(_ tabID: WorkspaceTab.ID) { router.selectTab(tabID) }
 
+    /// Selects a tab by its zero-based display position.
     public mutating func selectTab(at index: Int) { router.selectTab(at: index) }
 
+    /// Steps through the tab list, wrapping around its ends.
     public mutating func selectAdjacentTab(step: Int) { router.selectAdjacentTab(step: step) }
 
+    /// Closes one tab and maintains a valid selection.
     public mutating func closeTab(_ tabID: WorkspaceTab.ID) {
         router.closeTab(tabID) { WorkspaceTab(pane: Pane(title: Pane.untitledTitle)) }
     }
 
+    /// Closes the other tabs and selects the retained tab.
     public mutating func closeOtherTabs(keeping tabID: WorkspaceTab.ID) {
         router.closeOtherTabs(keeping: tabID)
     }
 
+    /// Reorders a tab while respecting the pinned group.
     public mutating func moveTab(_ tabID: WorkspaceTab.ID, toIndex destination: Int) {
         router.moveTab(tabID, toIndex: destination)
     }
 
+    /// Updates the tab’s pinned status and its position in the list.
     public mutating func setPinned(_ isPinned: Bool, for tabID: WorkspaceTab.ID) {
         router.setPinned(isPinned, for: tabID)
     }

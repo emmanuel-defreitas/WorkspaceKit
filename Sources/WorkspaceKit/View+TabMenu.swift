@@ -16,9 +16,10 @@ import SwiftUI
 /// - "Move to" lists every other workspace, and always offers a new one.
 /// - Its items are drawn from the app's actions (`WorkspaceAction`), sound included.
 public struct TabMenu: View {
-    /// Creates the workspace component from host inputs.
+    /// Creates commands for a tab, including rename when the host provides a handler.
     public init(tab: WorkspaceTab, onRename: (() -> Void)? = nil) { self.tab = tab; self.onRename = onRename }
 
+    /// The tab targeted by the menu, which may differ from the selected tab.
     public let tab: WorkspaceTab
     /// Called when Rename is chosen, so the title can be put into edit mode. `nil` leaves
     /// Rename out.

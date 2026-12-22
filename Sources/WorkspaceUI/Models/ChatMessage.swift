@@ -13,9 +13,12 @@ import Foundation
 ///   returns `nil` for text that is nothing but blank space.
 public nonisolated struct ChatMessage: Identifiable, Equatable, Codable, Sendable {
     public let id: UUID
+    /// Whether the message came from the user or the assistant.
     public let role: ChatRole
+    /// The trimmed, nonempty content of the message.
     public let text: String
 
+    /// Trims the supplied text and returns nil when it contains only whitespace.
     public init?(id: UUID = UUID(), role: ChatRole, text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
