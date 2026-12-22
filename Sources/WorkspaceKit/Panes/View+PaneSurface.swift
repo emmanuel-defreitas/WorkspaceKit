@@ -52,7 +52,11 @@ public struct PaneSurfaceView<Content: View>: View {
                 .glassEffectTransition(.matchedGeometry)
                 .glassEffectUnion(id: id, namespace: namespace)
 
+            // A document's minimum size must not push the header or glass into a
+            // neighboring pane. Keep the header outside the document's clip.
             content
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .clipShape(shape)
 
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

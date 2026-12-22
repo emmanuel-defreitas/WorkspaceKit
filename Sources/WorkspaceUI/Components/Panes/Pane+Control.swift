@@ -126,15 +126,10 @@ public struct PaneWindowControls: View {
         /// The pane's window options, shown as a system popover under the green light.
     @ViewBuilder
     private var popoverContent: some View {
-        PanePopover(splits: splits, arrangeOptions: arrangeOptions, slots: slots) { split in
-                //
-        } onArrange: { arrange in
-                //
-        } onZoom: {
-                //
-            onZoom()
-        }
-
+        PanePopover(
+            splits: splits,
+            slots: slots,
+            arrangeOptions: arrangeOptions) { onZoom() }
     }
 
         // MARK: - Popover timing

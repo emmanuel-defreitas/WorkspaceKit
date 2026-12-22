@@ -250,6 +250,16 @@ private struct PaneDocument: View {
     let pane: Pane
 
     var body: some View {
+        ViewThatFits(in: .vertical) {
+            document
+            ScrollView { document }
+                .scrollBounceBehavior(.basedOnSize)
+        }
+        .padding(.top, PaneTheme.headerHeight)
+        .enableInjection()
+    }
+
+    private var document: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Text(pane.title).font(.system(size: 20, weight: .semibold))
@@ -267,10 +277,7 @@ private struct PaneDocument: View {
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        // Clear of the kit's header strip along the pane's top edge.
-        .padding(.top, PaneTheme.headerHeight)
         .padding(SidebarTheme.contentInset * 2)
         .accessibilityElement(children: .combine)
-        .enableInjection()
     }
 }

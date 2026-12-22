@@ -31,6 +31,9 @@ public struct PanesView: View {
     @Namespace private var glassNamespace
     /// The pane being dragged by its header, while it is.
     @State private var drag: PaneDrag?
+    /// The controller writes synchronously, but the parent may deliver the updated
+    /// tab one layout pass after the gesture ends.
+    @State private var droppedLayout: PaneLayout?
     /// Ratios of the dividers being dragged, laid over the saved layout until the drag ends.
     @State private var liveRatios: [PaneSplit.ID: CGFloat] = [:]
     /// A pane that was just restored from zoom, kept above the others while it shrinks back.
@@ -39,13 +42,15 @@ public struct PanesView: View {
     public var body: some View {
         GeometryReader { proxy in
             let bounds = CGRect(origin: .zero, size: proxy.size)
-            let geometry = tab.layout.overridingRatios(liveRatios)
-                .geometry(in: bounds, gap: PaneTheme.gap, lifting: drag)
             let zoomedPaneID = tab.zoomedPaneID
-            let dropTarget = drag.flatMap { target(for: $0, in: geometry) }
-            // Read off the saved layout, not the measured geometry, so a lifted pane keeps
-            // its place while it's dragged.
-            let unitFrames = tab.layout.unitFrames()
+            let preview = drag.map {
+                PaneDragPreview(
+                    tab: tab, drag: $0, bounds: bounds,
+                    autobalance: controller.preferences.autobalancesSplits
+                )
+            }
+            let geometry = preview?.geometry ?? (droppedLayout ?? tab.layout).overridingRatios(liveRatios)
+                .geometry(in: bounds, gap: PaneTheme.gap)
 
             ZStack(alignment: .topLeading) {
                 ForEach(tab.panes) { pane in
@@ -53,18 +58,17 @@ public struct PanesView: View {
                     let isZoomed = zoomedPaneID == pane.id
                     let isHidden = zoomedPaneID != nil && !isZoomed
                     let frame = isZoomed ? bounds : geometry.panes[pane.id] ?? .zero
-                    let isTopLeading = isZoomed || Self.isTopLeading(unitFrames[pane.id])
-                    var width: CGFloat { isLifted ? frame.width / 1.5 : frame.width }
-                    var height: CGFloat { isLifted ? frame.height / 1.5 : frame.height }
+                    // Keep the lifted title at its original position within the pane.
+                    let isTopLeading = isLifted ? tab.layout.paneIDs.first == pane.id : frame.origin == .zero
+                    let scale: CGFloat = isLifted ? 2.0 / 3.0 : 1
 
                     PaneCellView(
                         pane: pane, namespace: glassNamespace, tab: tab,
                         isTopLeading: isTopLeading, drag: $drag
                     ) {
-                        drop(on: drag.flatMap { target(for: $0, in: geometry) })
+                        drop(in: bounds)
                     }
-
-                    .frame(width: width, height: height)
+                    .frame(width: frame.width * scale, height: frame.height * scale)
                     .offset(x: frame.minX, y: frame.minY)
 
                     // Panes are glass, so anything left under a zooming pane shows through
@@ -79,25 +83,25 @@ public struct PanesView: View {
 
                 }
 
-                if zoomedPaneID == nil {
+                // Preview dividers are temporary and cannot be resized.
+                if zoomedPaneID == nil && drag == nil {
                     ForEach(geometry.splits) { placement in
                         divider(for: placement)
                     }
                 }
 
-                if drag != nil {
-                    PaneDropPreview(target: dropTarget, geometry: geometry, bounds: bounds)
-                        .animation(
-                            controller.preferences.animation == nil ? nil : PaneTheme.dropAnimation,
-                            value: dropTarget
-                        )
-                        .zIndex(dropTarget == .newTab ? 5 : 3)
+                if let preview {
+                    PaneDropPreview(preview: preview, bounds: bounds)
+                        .zIndex(preview.target == .newTab ? 5 : 3)
                 }
             }
             .frame(width: bounds.width, height: bounds.height, alignment: .topLeading)
             .coordinateSpace(.named(PaneDrag.space))
+            .animation(controller.preferences.animation == nil ? nil : PaneTheme.dropAnimation,
+                       value: preview?.target)
             .animation(controller.preferences.animation, value: drag?.paneID)
         }
+        .onChange(of: tab.layout) { droppedLayout = nil }
         .onChange(of: tab.zoomedPaneID) { old, new in
             raise(restoredFrom: old, to: new)
         }
@@ -107,12 +111,6 @@ public struct PanesView: View {
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
             Task { controller.panesSize = size }
         }
-    }
-
-    /// True when a pane's unit frame starts at the layout's top-leading corner.
-    private static func isTopLeading(_ unitFrame: CGRect?) -> Bool {
-        guard let unitFrame else { return false }
-        return abs(unitFrame.minX) < 0.001 && abs(unitFrame.minY) < 0.001
     }
 
     // MARK: - Dividers
@@ -157,38 +155,23 @@ public struct PanesView: View {
 
     // MARK: - Dragging panes
 
-    /// Where the dragged pane would land if dropped now: on the nearest side of the pane under
-    /// the pointer, in that pane's place when the pointer is near its middle, or in a new tab
-    /// when the pointer is above the panes.
-    private func target(for drag: PaneDrag, in geometry: PaneGeometry) -> PaneDropTarget? {
-        if drag.location.y < 0 {
-            return .newTab
-        }
-        guard let (targetID, frame) = geometry.panes.first(where: {
-            $0.key != drag.paneID && $0.value.contains(drag.location)
-        }) else { return nil }
-
-        let x = (drag.location.x - frame.minX) / max(frame.width, 1)
-        let y = (drag.location.y - frame.minY) / max(frame.height, 1)
-        let reach = PaneTheme.swapZoneReach
-        if abs(x - 0.5) < reach, abs(y - 0.5) < reach {
-            return .pane(targetID, .swap)
-        }
-        let distances: [(edge: PaneEdge, distance: CGFloat)] = [(.left, x), (.right, 1 - x), (.top, y), (.bottom, 1 - y)]
-        guard let nearest = distances.min(by: { $0.distance < $1.distance }) else { return nil }
-        return .pane(targetID, .edge(nearest.edge))
-    }
-
-    private func drop(on target: PaneDropTarget?) {
-        guard let paneID = drag?.paneID else { return }
-        drag = nil
+    private func drop(in bounds: CGRect) {
+        guard let drag else { return }
+        // A fast release can run the gesture closure from before the first preview.
+        let lifted = tab.layout.geometry(in: bounds, gap: PaneTheme.gap, lifting: drag)
+        let target = PaneDragPreview.target(for: drag, in: lifted)
+        // Publish the new layout before removing the live preview.
         switch target {
         case let .pane(other, zone):
-            controller.movePane(paneID, onto: other, zone: zone)
+            controller.movePane(drag.paneID, onto: other, zone: zone)
+            if let saved = controller.selectedTab, saved.id == tab.id, saved.layout != tab.layout {
+                droppedLayout = saved.layout
+            }
         case .newTab:
-            controller.movePaneToNewTab(paneID)
+            controller.movePaneToNewTab(drag.paneID)
         case nil:
             break
         }
+        self.drag = nil
     }
 }
