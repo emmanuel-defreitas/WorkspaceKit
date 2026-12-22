@@ -56,6 +56,12 @@ In Xcode, add `https://github.com/emmanuel-defreitas/WorkspaceKit.git`. Select v
 | [WorkspaceUI](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspaceui/) | Standalone controls, icons, popovers and conversation views |
 | [ActionKit](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/actionkit/) | Action descriptors, toggle macros, shortcuts and sounds |
 
+**Upgrading from 0.1.x**
+
+1. Replace the `CorporaUI` product and import with `WorkspaceUI` if your app uses it directly.
+2. Replace `Icon.jiggicon(...)` with `Icon.symbol(...)`. Use `icon.name` for the SF Symbol name.
+3. Check saved icons. The decoder reads older `sf:` names and uses the menu symbol from older drawn icons when available. Map any remaining custom IDs to valid SF Symbols. New saves store the symbol name without a prefix.
+
 ### 2. Create a window
 
 ```swift
@@ -91,7 +97,7 @@ struct NotesApp: App {
 ```
 
 **Important**
-- Pass a dedicated `UserDefaults` suite to **both** initializers for previews/tests. Existing serialized field names and icon encoding are unchanged.
+- Pass a dedicated `UserDefaults` suite to **both** initializers for previews/tests.
 - Import Boutique when using `$motion.set`, `$headerVisibility.binding`, or other stored values.
 
 ### 3. Provide pane content
