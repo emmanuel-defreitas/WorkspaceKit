@@ -18,6 +18,7 @@ import Foundation
 public struct ActionSound: Hashable, Sendable {
     /// The cue's name, or the file's name without its extension for a sound of your own.
     public let fileName: String
+    /// The filename suffix used to look up the recording in its bundle.
     public let fileExtension: String
     /// Whether the sound is a cuelume cue, which ActionKit has in every theme.
     public let isCue: Bool

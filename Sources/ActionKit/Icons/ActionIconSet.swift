@@ -14,8 +14,10 @@
 /// icon: [.symbol("sidebar.leading"), .symbol("sidebar.left", value: true)]
 /// ```
 public struct ActionIconSet<Value: Hashable & Sendable>: Hashable, Sendable {
+    /// The candidate symbols in resolution order.
     public let icons: [ActionIcon<Value>]
 
+    /// Keeps the supplied symbol order for state lookup.
     public init(_ icons: [ActionIcon<Value>]) {
         self.icons = icons
     }

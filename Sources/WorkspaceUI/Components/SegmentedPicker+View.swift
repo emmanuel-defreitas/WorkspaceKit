@@ -28,14 +28,18 @@ public struct SegmentedPickerView<Value: Hashable>: View {
 
     /// One choice of the control.
     public struct Segment: Identifiable {
+        /// The value written to the selection when this segment is chosen.
         public let value: Value
+        /// The label identifying this choice.
         public let title: String
+        /// The symbol drawn alongside the segment title.
         public let icon: Icon
         /// The number in the segment's capsule. `nil` draws none.
         public var count: Int?
 
         public var id: Value { value }
 
+        /// Associates a selectable value with its title, symbol and optional count.
         public init(_ value: Value, title: String, icon: Icon, count: Int? = nil) {
             self.value = value
             self.title = title
@@ -55,6 +59,7 @@ public struct SegmentedPickerView<Value: Hashable>: View {
     @Namespace private var pill
     @State private var hovered: Value?
 
+    /// Builds a picker whose selected segment follows the supplied binding.
     public init(_ title: String, selection: Binding<Value>, segments: [Segment]) {
         self.title = title
         self._selection = selection

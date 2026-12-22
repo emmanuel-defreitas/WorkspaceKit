@@ -23,6 +23,7 @@ import SwiftUI
 ///   title moves to the middle for the while.
 struct PaneHeaderView: View {
     let pane: Pane
+    let paneTitle: PaneTitle?
     let tab: WorkspaceTab
     /// True while the pane sits at the very top-leading of the workspace's layout.
     let isTopLeading: Bool
@@ -55,6 +56,7 @@ struct PaneHeaderView: View {
                     .accessibilityHidden(true)
             }
             title
+                .modifier(PaneTitleContrast(enabled: adaptsToContent))
                 .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
                 .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
                 .glassEffect(
@@ -91,11 +93,13 @@ struct PaneHeaderView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("workspace.header.\(pane.id)")
-        .accessibilityLabel(pane.title)
+        .accessibilityLabel(displayTitle)
         .accessibilityValue(pane.description ?? "")
         .environment(\.isDragging, isDragging)
     }
 
+    private var displayTitle: String { paneTitle?.title ?? pane.title }
+    private var adaptsToContent: Bool { paneTitle != nil && !isPointerOnHeader && !isDragging }
     private var isPointerOnHeader: Bool { isHoveringTitle && tab.canMovePanes }
     private var isDragging: Bool { drag?.paneID == pane.id }
 
@@ -109,16 +113,16 @@ struct PaneHeaderView: View {
     private var title: some View {
         HStack(spacing: PaneTheme.headerTitleSpacing) {
             PaneIconView(icon: icon)
-                .foregroundStyle(isPointerOnHeader || isDragging ? .primary : .secondary)
+                .foregroundStyle(paneTitle != nil || isPointerOnHeader || isDragging ? .primary : .secondary)
             VStack(alignment: .leading, spacing: 0) {
-                Text(pane.title)
+                Text(displayTitle)
                     .font(.body)
                     .fontWeight(.semibold)
                     .lineLimit(1)
                 if let description = pane.description {
                     Text(description)
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(adaptsToContent ? .primary : .secondary)
                         .lineLimit(1)
                 }
             }

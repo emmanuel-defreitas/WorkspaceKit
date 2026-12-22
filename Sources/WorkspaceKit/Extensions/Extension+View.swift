@@ -11,6 +11,7 @@ import WorkspaceCore
 
 /// Menu shortcuts shared by workspace controls.
 public extension View {
+    /// Installs the keyboard shortcut described by a workspace action when it has one.
     func shortcut(_ action: WorkspaceAction) -> some View { actionShortcut(action.shortcut) }
 }
 
@@ -91,18 +92,10 @@ private struct WindowAccessor: NSViewRepresentable {
 }
 
 public extension View {
-    /// Marks the view as ignoring the safe area for any child that reads
-    /// `\.ignoresSafeArea`.
+    /// Extends content into the title bar and measures the window controls.
     ///
-    /// Wraps the view in `.ignoreSafeArea()` and sets the environment value, so a
-    /// descendant can opt in to edge-to-edge layout:
-    ///
-    ///     WorkspaceContainer()
-    ///         .ignoringSafeArea(.toolbar)
-    ///
-    ///     // Somewhere deeper:
-    ///     @Environment(\.ignoresSafeArea) private var ignoresSafeArea
-    /// Extends content into the titlebar and injects live titlebar metrics into EnvironmentValues.
+    /// Apply `.ignoresSafeArea(.toolbar)` to the workspace root. For ordinary SwiftUI
+    /// safe areas, use the overload that includes the `edges` argument.
     func ignoresSafeArea(_ regions: SafeAreaRegions) -> some View {
         if regions == .toolbar {
             return modifier(TitlebarMeasurementModifier())
@@ -112,5 +105,6 @@ public extension View {
 }
 
 extension SafeAreaRegions {
+    /// Extends the workspace into the window toolbar using the workspace safe-area modifier.
     public static var toolbar: Self { .init(rawValue: 1 << 0) }
 }

@@ -10,20 +10,7 @@ import SwiftDiagnostics
 import SwiftSyntax
 import SwiftSyntaxMacros
 
-/// Expands `@Workspace` on a type into the pieces the host needs to install that
-/// workspace:
-///
-/// - `static let workspaceID: Workspace.ID` — a stable identifier derived from the
-///   type name at expansion, so saved layout and selection survive relaunches.
-/// - `static let title` / `static let description` — taken from the attribute.
-/// - `static let allowedPaneKinds: [PaneKind]` — from `panes:`; `.all` expands to
-///   every pane kind. Empty (`all` unset) allows everything.
-/// - `static let defaultPaneKind` — from `panes:`' first named kind, or default.
-/// - `static func registerPaneKinds(in:)` — registers every named `Paneable` kind.
-/// - `static func install(in:)` — seeds the workspace with a default tab once,
-///   when the workspace with this ID isn't in the collection yet.
-///
-/// The type's access level carries over.
+/// Generates workspace metadata and an idempotent installer beside a nested type.
 public struct WorkspaceMacro: PeerMacro {
 
     public static func expansion(
@@ -48,7 +35,8 @@ public struct WorkspaceMacro: PeerMacro {
         let title = arguments?.first(where: { $0.label?.text == "title" })?.expression.trimmedDescription
             ?? "\"\(name)\""
         let description = arguments?.first(where: { $0.label?.text == "description" })?.expression.trimmedDescription ?? "nil"
-        let panes = arguments?.first(where: { $0.label?.text == "panes" })?.expression.trimmedDescription
+        let panes = arguments?.first(where: { $0.label?.text == "panes" })?.expression
+        let kinds = panes.map { $0.is(NilLiteralExprSyntax.self) ? "[]" : $0.trimmedDescription } ?? "[]"
 
         return [
             """
@@ -62,9 +50,7 @@ public struct WorkspaceMacro: PeerMacro {
             \(raw: access)static let workspaceDescription: String? = \(raw: description)
 
             /// The kinds this workspace allows, `@Paneable` views named in `panes:`.
-            \(raw: access)static let allowedPaneKinds: [PaneKind] = [
-                \(raw: paneLiteral(panes))
-            ]
+            \(raw: access)static let allowedPaneKinds: [PaneKind] = \(raw: kinds)
 
             /// Adds this workspace to the collection when it isn't there yet, and
             /// seeds it with one tab.
@@ -102,11 +88,6 @@ public struct WorkspaceMacro: PeerMacro {
         return level.map { "\($0.name.text) " } ?? ""
     }
 
-    private static func paneLiteral(_ panes: String?) -> String {
-        guard let panes, panes.contains(".") else { return "" }
-        return panes.contains(".all") ? "" : panes
-    }
-
     /// FNV-1a over the name, expanded into a versioned UUID (variant byte fixed).
     private static func uuidString(from name: String) -> String {
         var hash: UInt64 = 0xcbf29ce484222325
@@ -119,7 +100,10 @@ public struct WorkspaceMacro: PeerMacro {
         var characters = Array(high + low)
         characters[12] = "7"   // version 7-style time-based marker
         characters[16] = "a"   // variant marker
-        return String(characters[0 ..< 32])
+        for offset in [20, 16, 12, 8] {
+            characters.insert("-", at: offset)
+        }
+        return String(characters)
     }
 }
 

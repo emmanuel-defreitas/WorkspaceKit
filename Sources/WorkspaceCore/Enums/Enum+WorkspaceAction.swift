@@ -24,18 +24,25 @@ nonisolated public enum WorkspaceAction: String, CaseIterable, Hashable, Sendabl
 
     // MARK: - Tabs
 
+    /// A tab command for creating, closing, renaming or selecting a tab.
     case newTab, closeTab, closeOtherTabs, renameTab, nextTab, previousTab
+    /// Changes whether a tab stays in the pinned group.
     case pinTab, unpinTab
 
     // MARK: - Workspaces
 
+    /// Opens a workspace with a starter tab.
     case newWorkspace
 
     // MARK: - Panes
 
+    /// Splits the focused pane on the indicated side when there is enough room.
     case splitRight, splitDown, splitLeft, splitUp
+    /// Changes the presentation or arrangement of the selected tab.
     case zoomPane, restoreLayout, balancePanes, movePaneToNewTab
+    /// Moves focus by direction or reading order.
     case focusLeft, focusRight, focusUp, focusDown, nextPane, previousPane
+    /// Edits the title of a pane or removes it from its tab.
     case renamePane, closePane
 
     // MARK: - Chat
@@ -103,6 +110,7 @@ nonisolated public enum WorkspaceAction: String, CaseIterable, Hashable, Sendabl
         }
     }
 
+    /// The workspace symbol associated with the command.
     public var icon: Icon {
         switch self {
         case .newTab: .newTab

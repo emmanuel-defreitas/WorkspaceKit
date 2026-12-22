@@ -29,7 +29,9 @@ nonisolated public struct WorkspaceTab: RoutableTab, Equatable, Codable, Sendabl
     public var customTitle: String?
     /// The tab's panes, in the order they were opened.
     public private(set) var panes: [Pane]
+    /// A split tree with one leaf for every pane in this tab.
     public private(set) var layout: PaneLayout
+    /// The pane targeted by commands that omit a pane ID.
     public private(set) var focusedPaneID: Pane.ID?
     /// The pane filling the tab, with the rest of the layout hidden behind it.
     public private(set) var zoomedPaneID: Pane.ID?
@@ -84,6 +86,7 @@ nonisolated public struct WorkspaceTab: RoutableTab, Equatable, Codable, Sendabl
 
     // MARK: - Focus
 
+    /// Focuses the specified pane if the layout contains it.
     public mutating func focus(_ paneID: Pane.ID) {
         guard layout.contains(paneID) else { return }
         focusedPaneID = paneID
@@ -201,6 +204,7 @@ nonisolated public struct WorkspaceTab: RoutableTab, Equatable, Codable, Sendabl
 public extension WorkspaceTab {
 
 #if DEBUG
+    /// A sample tab with a single pane titled Test for development previews.
     static let DUMMY_TAB = WorkspaceTab(id: UUID.init(), pane: .init(title: "Test"))
 #endif
 

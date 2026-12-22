@@ -37,6 +37,7 @@ public struct TabBadgeView: View {
     /// Keeps the cards behind the front one showing while the badge isn't active.
     private var fanned = false
 
+    /// Creates a stack of tab glyphs with explicit active and fan states.
     public init(icons: [Icon], tint: Color? = nil, active: Bool, fanned: Bool = false) {
         self.icons = icons
         self.tint = tint
@@ -44,6 +45,7 @@ public struct TabBadgeView: View {
         self.fanned = fanned
     }
 
+    /// Creates a tab badge with the standard presentation.
     public init (icons: [Icon], tint: Color? = nil) {
         self.icons = icons
         self.tint = tint

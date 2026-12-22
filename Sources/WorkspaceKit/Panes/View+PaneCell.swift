@@ -53,11 +53,11 @@ struct PaneCellView: View {
         PaneSurfaceView(isFocused: isFocused, namespace: namespace) {
             PaneContentView(pane: pane)
         }
-        .overlay(alignment: .top) {
+        .overlayPreferenceValue(PaneTitleKey.self) { paneTitle in
             // Kept while dragging, since the drag belongs to the header.
             ZStack(alignment: .top) {
                 if showHeaders {
-                    header
+                    header(paneTitle)
                         .transition(
                             reduceMotion
                                 ? .opacity
@@ -68,7 +68,9 @@ struct PaneCellView: View {
             // room below the strip for the controls' split flyout to show in full.
             .frame(height: PaneTheme.headerHeight + PaneControlTheme.flyoutRoom, alignment: .top)
             .clipped()
+            .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
         }
+        .transformPreference(PaneTitleKey.self) { $0 = nil }
         .background(isDragging ? PaneTheme.liftBackground : Color.clear, in: PaneTheme.shape)
         .shadow(
             color: isDragging ? PaneTheme.liftShadow : .clear,
@@ -82,6 +84,7 @@ struct PaneCellView: View {
                 controller.focusPane(pane.id, isDeliberate: false)
             }
         }
+        .opacity(!preferences.fadesInactivePanes || isFocused || isHovered ? 1 : 0.5)
         // Simultaneous, so clicking a header button also focuses its pane.
         .simultaneousGesture(TapGesture().onEnded { controller.focusPane(pane.id) })
         .simultaneousGesture(zoomGesture, isEnabled: tab.canZoom)
@@ -92,9 +95,10 @@ struct PaneCellView: View {
         .accessibilityAddTraits(isFocused ? .isSelected : [])
     }
 
-    private var header: some View {
+    private func header(_ paneTitle: PaneTitle?) -> some View {
         PaneHeaderView(
             pane: pane,
+            paneTitle: paneTitle,
             tab: tab,
             isTopLeading: isTopLeading,
             showsControls: isHovered || isDragging,

@@ -22,10 +22,15 @@ import SwiftUI
 ///   truncates: it takes the width of its text.
 /// - It is a header to VoiceOver, read as one element.
 public struct ToolbarTitleView: View {
+    /// The main label displayed in the toolbar.
     public let title: String
+    /// An optional secondary line of context.
     public var subtitle: String?
+    /// The optional symbol preceding the title.
     public var icon: Icon?
 
+    /// Combines a toolbar title with an optional subtitle and symbol.
+    ///
     /// - Parameters:
     ///   - title: The title.
     ///   - subtitle: A line under the title.

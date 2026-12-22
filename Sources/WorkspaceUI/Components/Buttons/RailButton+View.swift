@@ -21,6 +21,7 @@ import SwiftUI
 /// - It plays no sound: moving between the app's areas is quiet.
 /// - Without its label, the title is the button's tooltip and its name to VoiceOver.
 public struct RailButtonView: View {
+    /// The symbol identifying the destination.
     public let icon: Icon
     /// The button's name: under the icon when labels are shown, its tooltip otherwise.
     public let title: String
@@ -28,8 +29,11 @@ public struct RailButtonView: View {
     public var showsLabel = false
     /// True for the button of what is on screen.
     public var isSelected = false
+    /// Selects the destination when the user presses the button.
     public let action: () -> Void
 
+    /// Creates a navigation destination that can collapse to its icon.
+    ///
     /// - Parameters:
     ///   - icon: The button's icon.
     ///   - title: The button's name: under the icon when labels are shown, its tooltip otherwise.

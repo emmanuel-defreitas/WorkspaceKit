@@ -30,7 +30,9 @@ public struct PaneWindowControls: View {
     public let arrangeOptions: [PaneSplitOption]
         /// Any custom options the app adds below Expand, in order. Empty hides them.
     public let slots: [PaneWindowControlsSlot]
+    /// Requests a switch between zoom and the tiled layout.
     public let onZoom: () -> Void
+    /// Requests removal of this pane from the host.
     public let onClose: () -> Void
 
     @State private var isZoomHovered = false
@@ -38,7 +40,7 @@ public struct PaneWindowControls: View {
     @State private var showsPopover = false
     @State private var popoverTask: Task<Void, Never>?
 
-        /// Creates the controls.
+    /// Creates the controls.
     public init(
         isZoomed: Bool,
         canZoom: Bool = true,
@@ -126,15 +128,10 @@ public struct PaneWindowControls: View {
         /// The pane's window options, shown as a system popover under the green light.
     @ViewBuilder
     private var popoverContent: some View {
-        PanePopover(splits: splits, arrangeOptions: arrangeOptions, slots: slots) { split in
-                //
-        } onArrange: { arrange in
-                //
-        } onZoom: {
-                //
-            onZoom()
-        }
-
+        PanePopover(
+            splits: splits,
+            slots: slots,
+            arrangeOptions: arrangeOptions) { onZoom() }
     }
 
         // MARK: - Popover timing
@@ -203,6 +200,7 @@ public struct PaneSplitOption: Identifiable {
     public let label: String
         /// False while the option can't be taken now; the tile is then dimmed.
     public let isEnabled: Bool
+    /// Performs this option when the user selects its tile.
     public let action: () -> Void
 
     public var id: String { label }

@@ -24,6 +24,8 @@ public struct ChatComposerView: View {
 
     @Environment(\.chatIcons) private var icons
 
+    /// Binds a draft and delegates sending and cancellation to the host.
+    ///
     /// - Parameters:
     ///   - text: The message being written.
     ///   - isResponding: True while an answer is on its way.

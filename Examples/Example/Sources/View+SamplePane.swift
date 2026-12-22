@@ -1,0 +1,137 @@
+import Inject
+import SwiftUI
+import WebKit
+import WorkspaceCore
+import WorkspaceKit
+
+struct SamplePane: View {
+    let library: SampleLibrary
+    let pane: Pane
+
+    @Environment(WorkspacePreferences.self) private var preferences: WorkspacePreferences?
+
+    private var headerHeight: CGFloat {
+        preferences?.headerVisibility == .hidden ? 0 : PaneTheme.headerHeight
+    }
+
+    var body: some View {
+        switch library.sample(for: pane) {
+        case nil:
+            TextEditor(text: Binding(
+                get: { library.notes[pane.id] ?? "" },
+                set: { library.notes[pane.id] = $0 }
+            ))
+
+            .font(.body)
+            .padding()
+            .padding(.top, headerHeight)
+            .accessibilityLabel("Scratchpad")
+        case .document:
+            FieldNotes(text: Binding(
+                get: { library.notes[pane.id] ?? FieldNotes.draft },
+                set: { library.notes[pane.id] = $0 }
+            ))
+            .contentMargins(.top, headerHeight, for: .scrollContent)
+            .modifier(SampleScrollEdge(height: headerHeight))
+        case .images:
+            PhotoCarousel(selection: Binding(
+                get: { library.selections[pane.id] ?? 0 },
+                set: { library.selections[pane.id] = $0 }
+            ))
+            .paneTitle()
+        case .web:
+            MissionGuideView()
+                .modifier(SampleScrollEdge(height: headerHeight))
+        }
+    }
+}
+
+private struct FieldNotes: View {
+    @Binding var text: String
+
+    static let draft = """
+    The first thing I notice is how little of the frame the Earth takes up. A blue crescent, barely wider than my thumb, hangs above a horizon the color of ash.
+
+    The foreground is all texture. Each crater holds a pocket of shadow. Above it, the black sky gives the eye no sense of distance.
+
+    For the print, keep the horizon low and leave the empty sky intact. Try the far side photograph on the facing page.
+
+    In the second frame, look for the curve of the Earth. The clouds reach almost to the edge of the disc.
+
+    Try a tighter crop for the final plate. Leave enough room above the horizon to see where the shadows end.
+    """
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 18) {
+                Label("FIELD JOURNAL   /   24 DEC 1968", systemImage: "pencil.line")
+                    .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(.tint)
+                Text("Earthrise")
+                    .font(.system(size: 40, weight: .semibold, design: .serif))
+                TextField("Write a field note", text: $text, axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 17, design: .serif))
+                    .lineSpacing(6)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityLabel("Editable field notes")
+                Color.black
+                    .aspectRatio(2.6, contentMode: .fit)
+                    .overlay {
+                        Image(nsImage: NSImage(named: "AS08-17-2670.jpg") ?? NSImage())
+                            .resizable()
+                            .scaledToFill()
+                            .accessibilityLabel("Craters on the lunar far side")
+                    }
+                    .clipShape(.rect(cornerRadius: 10))
+                Label("Lunar far side  /  NASA AS08-17-2670", systemImage: "camera")
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 26)
+            .padding(.vertical, 12)
+        }
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.always)
+    }
+}
+
+private struct SampleScrollEdge: ViewModifier {
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            // The header is a sibling overlay, so both scroll renderers need
+            // the same fade even when there is no system toolbar above them.
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black.opacity(0.07), location: 0.6),
+                        .init(color: .black, location: 1)
+                    ], startPoint: .top, endPoint: .bottom)
+                    .frame(height: height * 1.2)
+                    Color.black
+                }
+            }
+    }
+}
+
+#Preview {
+    @Previewable @State var selection: SampleLibrary = .init()
+    let pane: SamplePane = .init(library: selection, pane: .init(title: "Testing"))
+
+    SamplePane(library: pane.library, pane: pane.pane)
+        .enableInjection()
+}
+
+private struct MissionGuideView: View {
+    var body: some View {
+        if let url = Bundle.main.url(forResource: "mission", withExtension: "html") {
+            WebView(url: url)
+        } else {
+            ContentUnavailableView("Mission guide unavailable", systemImage: "globe")
+        }
+    }
+}

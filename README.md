@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Documentation/Media/logo.png" width="128" height="128" alt="WorkspaceKit package icon">
+  <img src="assets/logo.png" width="128" height="128" alt="WorkspaceKit package icon">
 </p>
 <h1 align="center">WorkspaceKit</h1>
 <p align="center">Give every document room to work.</p>
@@ -7,56 +7,60 @@
 
 [![CI](https://github.com/emmanuel-defreitas/WorkspaceKit/actions/workflows/ci.yml/badge.svg)](https://github.com/emmanuel-defreitas/WorkspaceKit/actions/workflows/ci.yml)
 
-![WorkspaceKit with a split layout in a standalone native host](Documentation/Media/screenshot.png)
+[**Browse the DocC guides and API reference**](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/) · [Quick start](#quick-start) · [Run the demo](#run-the-demo-app) · [Custom store](#use-your-own-store)
 
-- [Quick start](#quick-start)
-- [Your content](#3-provide-pane-content)
-- [Add panes and change their content](#add-panes-and-change-their-content)
-- [Custom store](#use-your-own-store)
+![Lunar Atlas with editable field notes, an image viewer and an offline web page](assets/screenshot.png)
 
-Tiled macOS workspaces extracted from Corpora: panes, split dividers, header dragging,
-focus, zoom, sidebar navigation, pinned tabs, previews, and the Panes menu.
+Use WorkspaceKit to tile SwiftUI documents, web views and tools in a macOS window. Your app owns document state. The package handles focus, live layout previews, resizing, zoom, sidebar navigation and pinned tabs.
 
 ## See it in motion
 
-![Splitting, focusing and zooming panes](Documentation/Media/demo.gif)
+**Drag a header.** The other panes resize to preview the drop. Release near an edge to insert, or in the middle to swap.
 
-[Watch the short video demo](Documentation/Media/demo.mp4). The native Reading Room demo places a book, editable notes and chapter navigation inside real workspace panes.
+![Resize the photograph and move the mission guide below the notes](assets/drag.gif)
+
+| Page through photos and zoom with ⇧⌘Return | Split down with ⇧⌘D and write a note |
+| --- | --- |
+| ![The contact sheet moves from Earthrise to Earth and the lunar far side, then returns to the split layout](assets/panes.gif) | ![A scratchpad opens below the photograph](assets/split.gif) |
+
+[Watch all three videos in DocC](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspacekit/lunaratlas/)
 
 ## Run the demo app
 
-From the repository root:
+1. Install [Tuist](https://tuist.dev) and Xcode with a SwiftSyntax 604-compatible toolchain.
+2. From the repository root, run the commands below.
+3. Select **Example** on **My Mac** and press **⌘R**.
 
 ```sh
-rtk bash Examples/PackageDemos/build.sh
+cd Examples/Example
+tuist generate
 ```
 
-Open `Examples/PackageDemos/.build/PackageDemos.app`, then select the demo from its **Window** menu. See the [demo guide and source](../../Examples/PackageDemos/README.md). All documents are sample data kept in memory.
+[Lunar Atlas](Examples/Example/README.md) opens three sample panes. Edit the journal, browse NASA photographs and follow links in the bundled WebKit page. **Samples** opens another copy. The app starts fresh each launch.
 
 ## Quick start
 
 ### 1. Add the package
 
-Add `WorkspaceKit` from `https://github.com/emmanuel-defreitas/WorkspaceKit.git` as a Swift package.
->Requires Swift 6.3+ and macOS 26.
-
-- Link `WorkspaceKit` and `WorkspaceCore` to a Mac app; link only `WorkspaceCore` to iOS 26.
-- The package imports no app module. Xcode resolves Boutique, SwifterSwift, ViewCondition, TabBarKit, Inject, Swift Syntax and SFSymbols. 
-- ActionKit and WorkspaceUI are included as targets in this package so the released package has no local-package dependencies.
-
-| Product | Platform | Responsibility |
-| --- | --- | --- |
-| `WorkspaceKit` | macOS 26+ | Panes, sidebar, dividers, previews and commands |
-| `WorkspaceCore` | macOS / iOS 26+ | Models, controller, preferences and persistence |
-
-In a package manifest, add `.package(url: "https://github.com/emmanuel-defreitas/WorkspaceKit.git")` and link:
+In Xcode, add `https://github.com/emmanuel-defreitas/WorkspaceKit.git`. Select version 0.2.0 or later in the 0.2 series. For a local SwiftPM consumer, add `.package(path: "../WorkspaceKit")` under package dependencies and link these products in the app target.
 
 ```swift
-.package(url: "https://github.com/emmanuel-defreitas/WorkspaceKit.git", from: "main")
-// ...other dependencies
 .product(name: "WorkspaceKit", package: "WorkspaceKit"),
 .product(name: "WorkspaceCore", package: "WorkspaceKit")
 ```
+
+| Product | Use it for |
+| --- | --- |
+| [WorkspaceKit](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspacekit/) | macOS panes, sidebar, drag previews, commands and registration macros |
+| [WorkspaceCore](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspacecore/) | Models, controller, layout measurements, preferences and persistence |
+| [WorkspaceUI](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspaceui/) | Standalone controls, icons, popovers and conversation views |
+| [ActionKit](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/actionkit/) | Action descriptors, toggle macros, shortcuts and sounds |
+
+**Upgrading from 0.1.x**
+
+1. Replace the `CorporaUI` product and import with `WorkspaceUI` if your app uses it directly.
+2. Replace `Icon.jiggicon(...)` with `Icon.symbol(...)`. Use `icon.name` for the SF Symbol name.
+3. Check saved icons. The decoder reads older `sf:` names and uses the menu symbol from older drawn icons when available. Map any remaining custom IDs to valid SF Symbols. New saves store the symbol name without a prefix.
 
 ### 2. Create a window
 
@@ -68,11 +72,11 @@ import WorkspaceKit
 @main
 struct NotesApp: App {
     @State private var preferences: WorkspacePreferences
-    // The default controller stores `workspace.collection` with Boutique. 
+    // The default controller stores `workspace.collection` with Boutique.
     @State private var workspace: WorkspaceController
 
     init() {
-        //  Preference keys remain `workspace.preferences.*`. 
+        //  Preference keys remain `workspace.preferences.*`.
         let preferences = WorkspacePreferences()
         _preferences = State(initialValue: preferences)
         _workspace = State(initialValue: WorkspaceController(preferences: preferences))
@@ -80,7 +84,7 @@ struct NotesApp: App {
 
     var body: some Scene {
         WindowGroup {
-            WorkspaceView()
+            WorkspaceView { pane in Text(pane.title) }
                 .environment(workspace)
                 .environment(preferences)
                 .frame(minWidth: 800, minHeight: 500)
@@ -93,7 +97,7 @@ struct NotesApp: App {
 ```
 
 **Important**
-- Pass a dedicated `UserDefaults` suite to **both** initializers for previews/tests. Existing serialized field names and icon encoding are unchanged.
+- Pass a dedicated `UserDefaults` suite to **both** initializers for previews/tests.
 - Import Boutique when using `$motion.set`, `$headerVisibility.binding`, or other stored values.
 
 ### 3. Provide pane content
@@ -114,57 +118,34 @@ WorkspaceView(paneContent: { pane in
 > the original icon and title placeholder appears.
 
 
-### 4. Or: plug-and-play pane kinds
+### 4. Register reusable pane kinds
 
-Register each kind once, then open panes by name. Panes opened this way remember their
-kind across launches, and the sidebar follows:
+Keep a `PaneKindRegistry` alive beside the controller. The controller stores a weak reference. Import `WorkspaceKit` and `WorkspaceCore`. Both macros add static peers to the enclosing type, so use a namespace for each.
 
 ```swift
-// After WorkspaceController(preferences:storage:):
-let registry = PaneKindRegistry()
+@MainActor enum Explorer {
+    @Paneable struct FileExplorer: View {
+        @Environment(\.paneContext) private var context
+        var body: some View { Text(context?.pane.title ?? "Files") }
+    }
+}
+
+@MainActor enum Library {
+    @Workspace(title: "Library", panes: [PaneKind(rawValue: "file_explorer")])
+    struct ReadingRoom {}
+}
+```
+
+```swift
+workspace.updateCollection { Library.install(in: &$0) }
+workspace.selectWorkspace(Library.workspaceID)
 workspace.paneKindRegistry = registry
-
-registry.register(PaneKind(rawValue: "reader")) { context in
-    ReaderView(pane: context.pane)          // `context.controller` acts on the pane.
-}
-registry.register(PaneKind(rawValue: "notes"), constrain: workspace.id) { context in
-    NotesView(paneID: context.pane.id)      // Only this workspace allows the kind.
-}
-
-workspace.openPane(of: PaneKind(rawValue: "reader"), title: "Moby-Dick",
-                   icon: .symbol(.bookPages))                  // Split beside focus.
-workspace.newTab(kind: PaneKind(rawValue: "notes"))            // A tab of one pane.
+Explorer.register(in: registry, constrain: Library.workspaceID)
+workspace.openPane(of: Explorer.paneKind, title: "Files")
 ```
 
-The untitled kind stays first; panes opened by other means show the workspace's
-`defaultPaneKind`. The registry is `@Observable`, so pane menus and the sidebar see
-every kind the workspace allows. A kind's saved kind comes back after a relaunch.
+The [content and macros guide](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspacekit/contentandmacros/) shows how to resolve the registered renderer in `WorkspaceView` and handle unregistered panes.
 
-#### Skip the boilerplate with macros
-
-`@Paneable` and `@Workspace` (import `WorkspaceKitMacros`) expand to the registration
-and install calls above:
-
-```swift
-import WorkspaceKitMacros   // macros only; WorkspaceKit declares them.
-
-@Paneable
-struct FileExplorer: View {
-    @Environment(\.paneContext) private var paneContext: PaneContext?
-    var body: some View { Text("Explorer") }
-}
-
-@Workspace(title: "File Explorer")
-struct ExplorerWorkspace { }
-
-// Setup once:
-FileExplorer.register(in: registry)
-workspace.updateCollection { ExplorerWorkspace.install(in: &$0) }
-workspace.selectWorkspace(ExplorerWorkspace.workspaceID)
-```
-
-The workspace's identifier is fixed from the type name at compile time, so its saved
-layout and selection survive relaunches.
 ### 5. Try the workspace
 
 Open **Panes → Split Right**, drag the divider to resize, then double-click it to balance. Click a pane to focus it and press **Shift–Command–Return** to zoom and restore it. Drag a pane header to rearrange the layout.
@@ -174,6 +155,7 @@ Open **Panes → Split Right**, drag the divider to resize, then double-click it
 A `Pane` holds only a title, an optional description, and an optional icon. Its layout
 position is stored in the tab, and your app decides what the pane shows. Keep a map from
 `pane.id` to your own content model, then switch on that model in the renderer.
+
 ### 1. Describe your pane kinds
 
 ```swift
@@ -183,18 +165,18 @@ import WorkspaceCore
 import WorkspaceUI    // `Icon`
 import WorkspaceKit
 
-enum PaneKind: String, Codable {
+enum DocumentKind: String, Codable {
     case notes, reader, inspector
 }
 
 /// Host-owned state, keyed by the stable pane ID.
 @Observable
 final class PaneLibrary {
-    var kinds: [Pane.ID: PaneKind] = [:]
+    var kinds: [Pane.ID: DocumentKind] = [:]
     var notes: [Pane.ID: String] = [:]
 
     /// Panes from **Panes → Split Right** and **New Tab** have no kind yet.
-    func kind(of pane: Pane) -> PaneKind { kinds[pane.id] ?? .notes }
+    func kind(of pane: Pane) -> DocumentKind { kinds[pane.id] ?? .notes }
 
     func notes(for id: Pane.ID) -> Binding<String> {
         Binding(get: { self.notes[id, default: ""] }, set: { self.notes[id] = $0 })
@@ -228,7 +210,7 @@ WorkspaceView(library) { library, pane in
 > .padding(.top, PaneTheme.headerHeight)
 > ```
 >
-> See `Examples/Example/Sources/WorkspaceExample.swift` → `PaneDocument` for the full pattern.
+> See [SamplePane](Examples/Example/Sources/View+SamplePane.swift) for the full pattern.
 
 ### 3. Add a pane beside the focused one
 
@@ -238,7 +220,7 @@ WorkspaceView(library) { library, pane in
 ```swift
 extension WorkspaceController {
     func openPane(
-        _ kind: PaneKind,
+        _ kind: DocumentKind,
         title: String,
         description: String? = nil,
         icon: Icon,
@@ -311,7 +293,7 @@ SF Symbols by default — no image assets. Map named icons to your own:
 ```swift
 ContentView()
     .environment(\.workspaceIcons, WorkspaceIcons(replacements: [
-        .closePane: .symbol(.minusCircle),
+        .close: .symbol(.minusCircle),
         .splitRight: .symbol(.rectangleSplit2x1),
     ]))
 ```
@@ -325,7 +307,7 @@ ContentView()
 |---|---|---|
 | `PanesView(tab:)` | controller + preferences | panes only, no sidebar |
 | `SidebarView()` | controller + preferences + one `SidebarStore` in the environment | sidebar only |
-| `WorkspaceView()` | anything above auto-included | recommended; handles resizing + preview placement |
+| `WorkspaceView { pane in … }` | controller + preferences | recommended; handles resizing + preview placement |
 
 ```swift
 // While another route is on screen, hide the workspace from the commands:
@@ -377,8 +359,7 @@ let controller = WorkspaceController(
 - Asynchronous stores update their observed value synchronously, then persist.
 - Dividers commit one write on release; in-flight drag ratios stay local to the view.
 
-See the [isolated host](Tests/UITestHost/WorkspaceTestApp.swift) for a complete
-in-memory example.
+See the [example store](Examples/Example/Sources/Model+SampleLibrary.swift) and [scene setup](Examples/Example/Sources/WorkspaceExample.swift).
 
 ## Optional TabBarKit toolbar
 
@@ -395,42 +376,19 @@ does not install one.
    extension WorkspaceTab: @retroactive TabBarItem {}
    ```
 3. Keep one `TabBarStore` per window — never a second selection store.
-4. See [TabBar+Workspace.swift](../../Corpora/macOS/Features/TabBar/TabBar+Workspace.swift)
-   for the complete adapter (icons, sounds, previews, menus).
+4. Route pinning and reordering back through `WorkspaceController`. See the [navigation guide](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspacecore/navigation/).
 
-## Behavior and testing
+## Build and verify
 
-- Pane identities, split geometry, minimum sizes, focus routing, zoom transitions, drag
-  cancellation, shortcuts and sidebar behavior retain the original implementation.
-- Focus shows through the existing surface difference — no new focus border.
-- `fadesInactivePanes` stays a visual no-op, matching the baseline.
-- Window deactivation cancels header dragging.
-- Host opt-in: connect `preferences.playsSounds` to `ActionSoundPlayer.shared.isEnabled`
-  when the Interface Sounds preference should control ActionKit globally.
-- ActionKit macros already describe preference actions; nothing extra to add.
+```sh
+swift build
+swift test
+./scripts/build-docs.sh
+```
 
-From the repository root:
+The script compiles four DocC catalogs with warnings treated as errors and merges them into `.build/documentation/WorkspaceKit.doccarchive`. Open the archive in Xcode, or serve the archive under `/WorkspaceKit/` for a local preview of GitHub Pages. Set `DOCC_BASE_PATH` when hosting under another project name.
 
-| Command | Does |
-|---|---|
-| `rtk make generate` | regenerate plugin sources |
-| `rtk make build` | Swift package build |
-| `rtk make ios` | iOS 26 platform build |
-| `rtk make test` | unit tests (layout, saved representations, external-store writes, Boutique restoration) |
-| `rtk make test-ui` | real pointer/keyboard tests — needs an unlocked macOS desktop with Xcode UI automation; touches no Corpora defaults |
-
-## Source organization
-
-| Module | Folders | Role |
-|---|---|---|
-| `WorkspaceCore` | `Models`, `Enums`, `Stores`, `Extensions`, `Theme` | shared behavior |
-| `WorkspaceKit` | `Panes`, `Sidebar`, `Commands`, `Stores`, `Extensions`, `Theme`, `Transitions` | macOS interface |
-
-- Filenames follow TabBarKit's suffix convention: `View+`, `Model+`, `Store+`, `Enum+`,
-  `Extension+`, `Theme+`.
-- Implementation views stay internal; consumer-facing types expose explicit
-  `public init`.
-
+The `gh-pages` branch serves the contents of the archive at its root, including `.nojekyll`. Rebuild and publish the site after changing guides, APIs or videos. See [asset instructions](assets/README.md) for media exports.
 
 ## Contributing
 

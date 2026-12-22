@@ -12,5 +12,6 @@ public enum ToolbarTheme {
     /// Space on each side of a title in the toolbar (``ToolbarTitleView``), which keeps it
     /// clear of the buttons beside it.
     public static let titleInset: CGFloat = 6
+    /// The side length reserved for a toolbar title symbol.
     public static let titleIconSize: CGFloat = 24
 }

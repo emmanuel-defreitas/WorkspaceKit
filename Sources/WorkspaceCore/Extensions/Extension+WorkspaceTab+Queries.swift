@@ -11,6 +11,7 @@ import Foundation
 /// What a tab can be asked without changing it.
 nonisolated public extension WorkspaceTab {
 
+    /// Looks up a pane in this tab without changing focus.
     func pane(_ id: Pane.ID?) -> Pane? {
         guard let id else { return nil }
         return panes.first { $0.id == id }

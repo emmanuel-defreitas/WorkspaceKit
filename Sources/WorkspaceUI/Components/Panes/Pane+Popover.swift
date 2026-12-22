@@ -8,6 +8,7 @@
 import SwiftUI
 import AppKit
 
+/// Presents split choices, arrangement tiles, zoom and optional host commands.
 public struct PanePopover: View {
 
     private let splits: [PaneSplitOption]
@@ -15,6 +16,7 @@ public struct PanePopover: View {
     private let arrangeOptions: [PaneSplitOption]
         /// Any custom options the app adds below Expand, in order. Empty hides them.
     private let slots: [PaneWindowControlsSlot]
+    let columns = [GridItem(.flexible()), GridItem(.flexible())]
         //
     @Environment(\.isZoomed) private var isZoomed: Bool
     @Environment(\.canZoom) private var canZoom: Bool
@@ -25,6 +27,7 @@ public struct PanePopover: View {
     private var onArrangeChange: ((PaneSplitOption) -> Void)?
     private var onZoom: () -> Void
 
+    /// Creates a popover with split and arrangement choices plus extra commands.
     public init(
         splits: [PaneSplitOption],
         arrangeOptions: [PaneSplitOption],
@@ -41,6 +44,7 @@ public struct PanePopover: View {
         self.onZoom = onZoom
     }
 
+    /// Presents split and arrangement choices without extra command slots.
     public init(
         splits: [PaneSplitOption],
         arrangeOptions: [PaneSplitOption],
@@ -56,6 +60,22 @@ public struct PanePopover: View {
         self.onZoom = onZoom
     }
 
+    /// Presents self-contained options and slots with a separate zoom handler.
+    public init(
+        splits: [PaneSplitOption],
+        slots: [PaneWindowControlsSlot],
+        arrangeOptions: [PaneSplitOption],
+        onZoom: @escaping () -> Void
+    ) {
+        self.splits = splits
+        self.arrangeOptions = arrangeOptions
+        self.slots = slots
+        self.onSplitChange = { _ in  }
+        self.onArrangeChange = nil
+        self.onZoom = onZoom
+    }
+
+    /// Presents split choices and extra commands without an arrangement grid.
     public init(
         splits: [PaneSplitOption],
         slots: [PaneWindowControlsSlot],
@@ -70,6 +90,7 @@ public struct PanePopover: View {
         self.onZoom = onZoom
     }
 
+    /// Presents only split choices and the zoom command.
     public init(
         splits: [PaneSplitOption],
         onSplit: @escaping (PaneSplitOption) -> Void,
@@ -125,8 +146,8 @@ public struct PanePopover: View {
 
         /// The consumer's arrange tiles. Empty state is left to it, if it asks for one.
     private var arrangeRow: some View {
-        HStack(spacing: PaneControlTheme.popoverTileSpacing) {
-            ForEach(arrangeOptions) { option in
+        LazyVGrid(columns: columns, spacing: PaneControlTheme.popoverTileSpacing) {
+            ForEach(arrangeOptions, id: \.self.id) { option in
                 optionTile(option)
             }
         }
@@ -139,7 +160,7 @@ public struct PanePopover: View {
         } label: {
             Image(systemName: option.icon.name)
                 .imageScale(.large)
-                .font(.title2)
+                .font(.title3)
                 .padding(.vertical, 6)
         }
         .buttonSizing(.flexible)
@@ -158,20 +179,18 @@ public struct PanePopover: View {
                 onZoom()
             }
         } label: {
-            HStack(spacing: 6) {
+            HStack {
                 Text(title)
-                    .font(.system(size: 13, weight: .regular))
                     .foregroundStyle(.primary)
-                Spacer(minLength: 8)
+                Spacer()
                 Image(systemName: zoomGlyph.name)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.primary)
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .contentShape(.rect)
+            .fontWeight(.semibold)
+            .foregroundStyle(.primary)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.accessoryBar)
+        .buttonSizing(.flexible)
+        .controlSize(.large)
         .disabled(!canZoom)
         .opacity(canZoom ? 1 : 0.35)
         .linkPointer()

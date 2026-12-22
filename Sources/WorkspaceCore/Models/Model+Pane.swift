@@ -29,6 +29,7 @@ nonisolated public struct Pane: Identifiable, Equatable, Codable, Sendable {
     /// The title of a pane that hasn't been given one. Further ones are numbered from 2.
     public static let untitledTitle = "Untitled"
 
+    /// Describes a pane with a persistent ID and the metadata shown by the header and sidebar.
     public init(id: UUID = UUID(), title: String, description: String? = nil, icon: Icon? = nil) {
         self.id = id
         self.title = title

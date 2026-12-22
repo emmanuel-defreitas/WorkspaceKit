@@ -36,7 +36,7 @@ public extension WorkspaceController {
 
     /// Opens a pane of a registered kind beside the focused pane, then focuses it.
     /// The pane records its kind, so its view comes back after launch.
-    /// Constrained kinds are only listed by pane menus; opening one directly still works.
+    /// A kind outside the workspace’s allowlist resolves to its default kind.
     func openPane(of kind: PaneKind, title: String? = nil, icon: Icon? = nil, toward edge: PaneEdge = .right) {
         let allowed = allowedPaneKinds()
         let kind = allowed.contains(kind) ? kind : workspace.defaultPaneKind

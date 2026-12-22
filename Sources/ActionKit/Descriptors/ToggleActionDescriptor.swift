@@ -25,8 +25,10 @@ public struct ToggleActionDescriptor: Identifiable, Hashable, Sendable {
     public let icons: ActionIconSet<Bool>
     /// The sound to play when the action runs.
     public let sound: ActionSound?
+    /// The keyboard gesture the host can assign to this toggle, if any.
     public let shortcut: ActionShortcut?
 
+    /// Describes a switchable setting independently of its current value.
     public init(
         id: String,
         label: String,

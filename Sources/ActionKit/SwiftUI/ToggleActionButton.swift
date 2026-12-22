@@ -26,6 +26,8 @@ public struct ToggleActionButton: View {
     private let usesShortcut: Bool
     private let action: () -> Void
 
+    /// Creates a toggle control that displays the current state and delegates the change to its action.
+    ///
     /// - Parameters:
     ///   - descriptor: The action to offer.
     ///   - isOn: The current state, which picks the icon.

@@ -12,6 +12,7 @@ import SwiftUI
 public struct ChatAssistantBadgeView: View {
     @Environment(\.chatIcons) private var icons
 
+    /// Creates a badge using the assistant icon from the environment.
     public init() {}
 
     public var body: some View {

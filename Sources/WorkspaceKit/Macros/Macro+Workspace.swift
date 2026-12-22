@@ -7,18 +7,18 @@
 
 import WorkspaceCore
 
-/// A named workspace the host can install once, with one default tab.
+/// Generates workspace metadata and an installer on the enclosing type.
 ///
-/// Expands into a stable, compile-time `workspaceID` (from the type name),
-/// `title`, optional `workspaceDescription`, `allowedPaneKinds`, and
-/// `install(in:)`. After the host installs it, its tabs, panes, and layout are
-/// the user's, saved with the collection like any other workspace:
+/// ```swift
+/// @MainActor enum Library {
+///     @Workspace(title: "Library", panes: [PaneKind(rawValue: "file_explorer")])
+///     struct ReadingRoom {}
+/// }
+/// ```
 ///
-///     @Workspace(title: "File Explorer", panes: [.all, Reader.paneKind])
-///     struct FileExplorer { }
-///
-///     FileExplorer.registerPaneKinds(in: registry)
-///     workspace.updateCollection { FileExplorer.install(in: &$0) }
+/// Call `Library.install(in: &collection)` to seed one tab on the first installation.
+/// The nested type name determines the ID. Supply a literal list of pane kinds
+/// for `allowedPaneKinds` and register their renderers separately.
 @attached(peer, names: named(workspaceID), named(title), named(workspaceDescription), named(allowedPaneKinds), named(install(in:)))
 public macro Workspace(
     title: String,

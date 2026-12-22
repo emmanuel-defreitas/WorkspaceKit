@@ -23,6 +23,7 @@ public nonisolated struct ChatIcons: Hashable, Sendable {
     /// On the composer's button while an answer is on its way.
     public var stop: Icon
 
+    /// Assigns the symbols for assistant identity, sending and stopping.
     public init(
         assistant: Icon = .symbol(.sparkles),
         send: Icon = .symbol(.arrowUp),

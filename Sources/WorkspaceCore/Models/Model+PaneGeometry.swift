@@ -29,9 +29,8 @@ nonisolated public struct PaneGeometry: Equatable, Sendable {
     /// Where a pane sits, as its center in points and its corner area of the layout.
     ///
     /// The center is exact. The corners use a `1/10,000` tolerance, the same one the layout
-    /// neighbour search uses. A pane that fills the layout is every corner, one exactly at the
-    /// top left is only ``PaneGeometry/Location/Horizontal/leading`` and
-    /// ``PaneGeometry/Location/Vertical/top``.
+    /// neighbour search uses. A full-size pane touches all four corners. A pane that
+    /// touches only the top and leading edges has the single corner `.topLeading`.
     public func location(of paneID: Pane.ID, tolerance: CGFloat = 0.0001) -> Location? {
         guard let frame = panes[paneID] else { return nil }
         let center = Location.Center(x: frame.midX, y: frame.midY)
@@ -62,6 +61,7 @@ nonisolated public struct PaneGeometry: Equatable, Sendable {
         /// The corners of the layout the pane's frame touches.
         public var corners: Corners
 
+        /// Combines a measured center and the outer corners touched by the pane.
         public init(center: Center, corners: Corners) {
             self.center = center
             self.corners = corners
@@ -71,6 +71,7 @@ nonisolated public struct PaneGeometry: Equatable, Sendable {
         public struct Corners: Equatable, Sendable {
             private var value: UInt8 = 0
 
+            /// Creates a corner set for a pane that touches no outer corner.
             public init() {}
 
             /// True when the pane reaches the layout's top-leading corner.
@@ -98,6 +99,7 @@ nonisolated public struct PaneGeometry: Equatable, Sendable {
 
         /// A corner of the layout a pane can touch.
         public enum Corner: CaseIterable, Sendable {
+            /// A corner shared by the pane frame and the full layout bounds.
             case topLeading, topTrailing, bottomLeading, bottomTrailing
 
             var rawValue: UInt8 {

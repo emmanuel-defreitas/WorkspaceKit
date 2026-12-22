@@ -25,6 +25,7 @@ import SwiftUI
 /// - `isBold` draws the symbol at a heavier weight.
 /// - It says nothing to VoiceOver: name the control it sits in.
 public struct IconView: View {
+    /// The symbol rendered by this view.
     public let icon: Icon
     /// The variant to draw. `nil` follows the symbol variant around the view.
     public var variant: IconVariant?
@@ -37,6 +38,8 @@ public struct IconView: View {
 
     @Environment(\.symbolVariants) private var symbolVariants
 
+    /// Configures a glyph’s variant, dimensions, weight and animation trigger.
+    ///
     /// - Parameters:
     ///   - icon: The icon to draw.
     ///   - variant: The variant to draw. `nil` follows the symbol variant around the view.

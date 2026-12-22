@@ -18,6 +18,7 @@ nonisolated public enum PaneMotion: String, Codable, Sendable, CaseIterable, Ide
 
     public var id: Self { self }
 
+    /// The label shown in the Animation Style picker.
     public var title: LocalizedStringKey {
         switch self {
         case .snappy: "Snappy"

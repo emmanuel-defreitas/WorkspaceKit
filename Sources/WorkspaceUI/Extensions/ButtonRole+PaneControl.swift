@@ -15,18 +15,22 @@ import SwiftUI
 /// - `minimize` is yellow with a dash.
 /// - `resize` is green with arrows that point outward, or inward while the pane is expanded.
 public enum PaneControlButtonRole: Sendable {
+    /// An unassigned control with no standard window action.
     case none
+    /// A close control with the standard close glyph.
     case close
+    /// A minimize control with the standard minimize glyph.
     case minimize
+    /// A resize control that can indicate expansion or restoration.
     case resize
 
     /// The color the light wears while it's lit, as the window's own controls do.
     public var color: Color {
         switch self {
         case .none: PaneControlTheme.restingColor
-            case .close: .init(.close)
-            case .minimize: .init(.yellow)
-            case .resize: .init(.resize)
+        case .close: .init(.systemRed)
+        case .minimize: .init(.yellow)
+        case .resize: .init(.systemGreen)
         }
     }
 

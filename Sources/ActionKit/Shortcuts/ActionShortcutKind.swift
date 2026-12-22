@@ -18,6 +18,7 @@ public enum ActionShortcutKind: Hashable, Sendable {
     /// One key pressed `count` times in a row.
     case multiPress(key: ActionKey, count: Int)
 
+    /// Resolves the first repeated key, or combines modifiers with the first ordinary key.
     public init(keys: [ActionKey]) {
         let repeated = keys.first { key in keys.count { $0 == key } > 1 }
         if let repeated {
