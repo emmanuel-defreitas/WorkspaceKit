@@ -12,7 +12,8 @@
 <p align="center">
   <a href="https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/"><strong>DocC guides and API reference</strong></a> ·
   <a href="#quick-start">Quick start</a> ·
-  <a href="#run-lunar-atlas">Run the demo</a> ·
+  <a href="https://emmanuel-defreitas.github.io/WorkspaceKit/atlas/">Try Lunar Atlas in your browser</a> ·
+  <a href="#run-lunar-atlas">Run on macOS</a> ·
   <a href="https://github.com/emmanuel-defreitas/WorkspaceKit/releases/tag/0.2.0">Release notes</a>
 </p>
 
@@ -136,6 +137,8 @@ Image("Earthrise")
 [Register pane kinds](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspacekit/contentandmacros/) · [Compose a sidebar](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspacekit/composition/) · [Handle pane drags](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspacekit/paneinteractions/) · [Connect a store](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspacecore/storage/) · [Add a TabBarKit toolbar](https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspacecore/navigation/)
 
 ## Run Lunar Atlas
+
+[Open the MiniSwift web demo](https://emmanuel-defreitas.github.io/WorkspaceKit/atlas/). Drag a pane title to rearrange the workspace, or use the tabs on a phone. Reloading resets your notes.
 
 The [sample app](https://github.com/emmanuel-defreitas/WorkspaceKit/tree/0.2.0/Examples/Example) bundles a journal, three NASA photographs and a WebKit mission guide. It starts fresh on each launch.
 
