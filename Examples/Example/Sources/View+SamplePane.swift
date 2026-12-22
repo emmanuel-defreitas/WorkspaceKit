@@ -1,10 +1,18 @@
+import Inject
 import SwiftUI
 import WebKit
 import WorkspaceCore
+import WorkspaceKit
 
 struct SamplePane: View {
     let library: SampleLibrary
     let pane: Pane
+
+    @Environment(WorkspacePreferences.self) private var preferences: WorkspacePreferences?
+
+    private var headerHeight: CGFloat {
+        preferences?.headerVisibility == .hidden ? 0 : PaneTheme.headerHeight
+    }
 
     var body: some View {
         switch library.sample(for: pane) {
@@ -13,22 +21,27 @@ struct SamplePane: View {
                 get: { library.notes[pane.id] ?? "" },
                 set: { library.notes[pane.id] = $0 }
             ))
-            .scrollContentBackground(.hidden)
+
             .font(.body)
             .padding()
+            .padding(.top, headerHeight)
             .accessibilityLabel("Scratchpad")
         case .document:
             FieldNotes(text: Binding(
                 get: { library.notes[pane.id] ?? FieldNotes.draft },
                 set: { library.notes[pane.id] = $0 }
             ))
+            .contentMargins(.top, headerHeight, for: .scrollContent)
+            .modifier(SampleScrollEdge(height: headerHeight))
         case .images:
-            ContactSheet(selection: Binding(
+            PhotoCarousel(selection: Binding(
                 get: { library.selections[pane.id] ?? 0 },
                 set: { library.selections[pane.id] = $0 }
             ))
+            .paneTitle()
         case .web:
-            MissionGuide()
+            MissionGuideView()
+                .modifier(SampleScrollEdge(height: headerHeight))
         }
     }
 }
@@ -42,11 +55,15 @@ private struct FieldNotes: View {
     The foreground is all texture. Each crater holds a pocket of shadow. Above it, the black sky gives the eye no sense of distance.
 
     For the print, keep the horizon low and leave the empty sky intact. Try the far side photograph on the facing page.
+
+    In the second frame, look for the curve of the Earth. The clouds reach almost to the edge of the disc.
+
+    Try a tighter crop for the final plate. Leave enough room above the horizon to see where the shadows end.
     """
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            LazyVStack(alignment: .leading, spacing: 18) {
                 Label("FIELD JOURNAL   /   24 DEC 1968", systemImage: "pencil.line")
                     .font(.system(size: 11, weight: .semibold, design: .monospaced))
                     .foregroundStyle(.tint)
@@ -71,64 +88,50 @@ private struct FieldNotes: View {
                     .font(.caption.monospaced())
                     .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: 580, alignment: .leading)
-            .padding(26)
-            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 26)
+            .padding(.vertical, 12)
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicators(.hidden)
+        .scrollBounceBehavior(.always)
     }
 }
 
-private struct ContactSheet: View {
-    @Binding var selection: Int
-    private let photos = [
-        ("Earthrise", "AS08-14-2383"),
-        ("Earth from space", "AS08-16-2593"),
-        ("Lunar far side", "AS08-17-2670")
-    ]
+private struct SampleScrollEdge: ViewModifier {
+    let height: CGFloat
 
+    func body(content: Content) -> some View {
+        content
+            .scrollEdgeEffectStyle(.soft, for: .top)
+            // The header is a sibling overlay, so both scroll renderers need
+            // the same fade even when there is no system toolbar above them.
+            .mask {
+                VStack(spacing: 0) {
+                    LinearGradient(stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black.opacity(0.07), location: 0.6),
+                        .init(color: .black, location: 1)
+                    ], startPoint: .top, endPoint: .bottom)
+                    .frame(height: height * 1.2)
+                    Color.black
+                }
+            }
+    }
+}
+
+#Preview {
+    @Previewable @State var selection: SampleLibrary = .init()
+    let pane: SamplePane = .init(library: selection, pane: .init(title: "Testing"))
+
+    SamplePane(library: pane.library, pane: pane.pane)
+        .enableInjection()
+}
+
+private struct MissionGuideView: View {
     var body: some View {
-        let photo = photos[selection]
-        VStack(spacing: 0) {
-            Color.black.overlay {
-                Image(nsImage: NSImage(named: photo.1 + ".jpg") ?? NSImage())
-                    .resizable()
-                    .scaledToFit()
-                    .accessibilityLabel(photo.0)
-            }
-            HStack {
-                Button("Previous", systemImage: "chevron.left") {
-                    selection = (selection + photos.count - 1) % photos.count
-                }
-                Spacer()
-                VStack(spacing: 2) {
-                    Text(photo.0).font(.headline)
-                    Text("NASA · \(selection + 1) / \(photos.count)").font(.caption.monospacedDigit())
-                        .foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button("Next", systemImage: "chevron.right") {
-                    selection = (selection + 1) % photos.count
-                }
-            }
-            .labelStyle(.iconOnly)
-            .buttonBorderShape(.circle)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 9)
-        }
-    }
-}
-
-/// Only the bundled page and its photographs are needed. Preserve the current
-/// anchor and scroll position when SwiftUI recomputes the surrounding pane.
-private struct MissionGuide: NSViewRepresentable {
-    func makeNSView(context: Context) -> WKWebView {
-        let webView = WKWebView()
         if let url = Bundle.main.url(forResource: "mission", withExtension: "html") {
-            webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+            WebView(url: url)
+        } else {
+            ContentUnavailableView("Mission guide unavailable", systemImage: "globe")
         }
-        return webView
     }
-
-    func updateNSView(_ webView: WKWebView, context: Context) {}
 }

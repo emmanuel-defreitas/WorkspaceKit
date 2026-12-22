@@ -40,7 +40,6 @@ struct ExampleApp: App {
         Window("Lunar Atlas", id: "workspace") {
             WorkspaceView(samples) { library, pane in
                 SamplePane(library: library, pane: pane)
-                    .padding(.top, preferences.headerVisibility == .hidden ? 0 : PaneTheme.headerHeight)
             }
             .padding(preferences.isSidebarVisible ? 0 : 8)
             .focusEffectDisabled()
