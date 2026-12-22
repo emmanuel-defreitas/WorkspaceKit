@@ -40,7 +40,7 @@ public struct PaneWindowControls: View {
     @State private var showsPopover = false
     @State private var popoverTask: Task<Void, Never>?
 
-        /// Creates the controls.
+    /// Creates the controls.
     public init(
         isZoomed: Bool,
         canZoom: Bool = true,

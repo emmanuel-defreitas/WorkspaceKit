@@ -51,6 +51,7 @@ Supply the same controller and preferences as <doc:FirstWindow>. Change the tab 
 | `.shortcut(.splitRight)` | Install a WorkspaceAction shortcut on a custom command. Give a shortcut one owner per active route. |
 | `.ignoresSafeArea(.toolbar)` | Extend the workspace into the title bar and capture the window metrics for header placement. |
 | `.paneDragPreventsWindowMovement(false)` | Opt out of title hover protection when the host handles movement. |
+| `.paneTitle()` or `.paneTitle("Earthrise")` | Apply to a pane's content to adapt its header to the backdrop and optionally override its displayed title. |
 | `.environment(\.workspaceIcons, …)` | Replace named symbols in views that resolve the workspace palette. |
 
 ```swift

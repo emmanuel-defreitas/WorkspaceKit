@@ -48,7 +48,7 @@ Call `update` for a single workspace and `updateCollection` for a change spannin
 | `headerVisibility` | Always, hidden, or on hover. On hover also keeps the focused or dragged pane’s header visible. |
 | `autobalancesSplits` | Rebalance eligible splits after structural changes, retaining pinned ratios. |
 | `focusFollowsPointer` | Track pointer entry without treating it as a deliberate edit of an untouched tab. |
-| `fadesInactivePanes` | Stores the preference. The current pane surface styles focus independently of this flag. |
+| `fadesInactivePanes` | Dims inactive panes to half opacity until the pointer enters or the pane gains focus. |
 | `isSidebarVisible`, `sidebarWidth`, `sidebarSection`, `isPinnedSectionCollapsed` | Retain sidebar presentation across launches. |
 | `isInspectorVisible` | Stores the host inspector’s visibility. The host presents its contents. |
 | `playsSounds` | Connect to `ActionSoundPlayer.shared.isEnabled` when this window should control process-wide playback. |

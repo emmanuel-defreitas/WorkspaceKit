@@ -28,9 +28,9 @@ public enum PaneControlButtonRole: Sendable {
     public var color: Color {
         switch self {
         case .none: PaneControlTheme.restingColor
-            case .close: .init(.close)
-            case .minimize: .init(.yellow)
-            case .resize: .init(.resize)
+        case .close: .init(.systemRed)
+        case .minimize: .init(.yellow)
+        case .resize: .init(.systemGreen)
         }
     }
 

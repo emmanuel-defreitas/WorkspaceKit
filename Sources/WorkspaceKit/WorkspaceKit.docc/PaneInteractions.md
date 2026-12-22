@@ -15,6 +15,21 @@ if controller.canSplit(toward: .right) {
 
 Drag a divider to pin a ratio. Only the final value is saved. Double-click the divider to balance its subtree, or call `balancePanes()` to rebalance the whole layout including pinned splits. Divider accessibility actions adjust the split in five percentage point steps.
 
+## Overlay a title on a photo
+
+Apply `.paneTitle()` to the content inside the pane renderer. Let the photo extend beneath the header. The icon, title and description adapt to the pixels behind them as the content moves. On hover or drag, the title uses the glass surface's foreground style. The window controls keep their usual colors.
+
+```swift
+WorkspaceView { pane in
+    Image(pane.title)
+        .resizable()
+        .scaledToFill()
+        .paneTitle()
+}
+```
+
+Use `.paneTitle("Earthrise")` to change the displayed header and its accessibility label while keeping the saved pane name in the sidebar and tabs. Omit the modifier to keep the standard header.
+
 ## Drag by the title
 
 The lifted pane follows the pointer at two-thirds size. Hit testing uses the layout with the original space closed. Previewing a target projects a copy of the tab so the landing area accounts for pinned dividers and autobalancing.

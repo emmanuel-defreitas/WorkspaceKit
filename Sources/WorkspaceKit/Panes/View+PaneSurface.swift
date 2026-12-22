@@ -7,12 +7,11 @@
 
 import WorkspaceCore
 import SwiftUI
-import SwifterSwift
 
 /// A rounded glass surface that clips the hosted document to its assigned pane.
 ///
-/// Use a shared namespace for sibling surfaces. Focus and sidebar visibility
-/// determine the background material. Overlay the header outside the content clip.
+/// Use a shared namespace for sibling surfaces. Focus determines
+/// the glass style over the document background. Overlay the header outside the content clip.
 public struct PaneSurfaceView<Content: View>: View {
     /// Wraps a document in a focus-aware surface using the shared glass namespace.
     public init(isFocused: Bool, namespace: Namespace.ID, @ViewBuilder content: () -> Content) { self.isFocused = isFocused; self.namespace = namespace; self.content = content() }
@@ -23,26 +22,13 @@ public struct PaneSurfaceView<Content: View>: View {
     public let namespace: Namespace.ID
     @ViewBuilder var content: Content
 
-    @Environment(WorkspacePreferences.self) private var preferences
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.appearsActive) private var appearsActive
     private let id = UUID()
-
-
-    /// What an unfocused pane is made of: thin material when the sidebar is closed and
-    /// the pane touches the window edge, otherwise the standard shaded bar.
-    private var surfaceStyle: AnyShapeStyle {
-        if isFocused { return AnyShapeStyle(.bar.opacity(1)) }
-        if !preferences.isSidebarVisible { return AnyShapeStyle(.thinMaterial) }
-        return AnyShapeStyle(.bar.opacity(colorScheme == .dark ? 1 : 0.5))
-    }
 
     public var body: some View {
         let shape = PaneTheme.shape
 
         ZStack {
-
-            shape.fill(surfaceStyle)
+            shape.fill(Color(nsColor: .textBackgroundColor))
                 .glassEffect(
                     isFocused ? .clear.interactive(false) : .regular.interactive(false),
                     in: shape
