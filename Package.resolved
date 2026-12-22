@@ -1,5 +1,5 @@
 {
-  "originHash" : "e136afbd63dd2f8498e71a8b0e391255896bfc50cae4096e98a7668891e49d7d",
+  "originHash" : "0c1141d03a68b76eb12dcbbfddf7842a36faf192096d66afc0a0e0057e4d49f9",
   "pins" : [
     {
       "identity" : "bodega",
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-collections",
       "state" : {
-        "revision" : "1fafba0208bc3daf47ecd707fc41d2f40c4337e7",
-        "version" : "1.7.7"
+        "revision" : "c423e344e9d88520855da70b8e51c38624895e8b",
+        "version" : "1.7.8"
       }
     },
     {

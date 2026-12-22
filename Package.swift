@@ -24,8 +24,7 @@ let package = Package(
         .package(url: "https://github.com/kevinhermawan/ViewCondition.git", from: "2.0.1"),
         .package(url: "https://github.com/krzysztofzablocki/Inject", from: "1.0.0"),
         .package(url: "https://github.com/siteline/SwiftUI-Introspect.git", from: "27.2.0"),
-        .package(url: "https://github.com/divadretlaw/WindowSceneReader.git", from: "3.3.0")
-
+        .package(url: "https://github.com/divadretlaw/WindowSceneReader.git", from: "3.3.0"),
     ],
     targets: [
         .macro(name: "ActionKitMacros", dependencies: [
