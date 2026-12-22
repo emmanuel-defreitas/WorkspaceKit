@@ -140,7 +140,7 @@ Image("Earthrise")
 
 ## Run Lunar Atlas
 
-[Open the MiniSwift web demo](https://emmanuel-defreitas.github.io/WorkspaceKit/atlas/). Drag a pane title to rearrange the workspace, or use the tabs on a phone. Reloading resets your notes.
+[Open the MiniSwift snippet](https://emmanuel-defreitas.github.io/WorkspaceKit/atlas/). Choose **Preview** to browse the Apollo 8 photos and try the scratchpad. Choose **Code** to edit the SwiftUI example. Reloading resets your changes.
 
 The [sample app](https://github.com/emmanuel-defreitas/WorkspaceKit/tree/0.2.0/Examples/Example) bundles a journal, three NASA photographs and a WebKit mission guide. It starts fresh on each launch.
 
