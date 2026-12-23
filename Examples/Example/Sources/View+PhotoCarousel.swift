@@ -67,7 +67,18 @@ struct PhotoCarousel: View {
         .padding(.horizontal, 16)
         .padding(.bottom, 14)
         .padding(.top, 28)
-        .background(LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom))
+        .background {
+            // A material blur that fades in over the photo, in place of a solid scrim.
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .mask {
+                    LinearGradient(stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .black, location: 0.45),
+                        .init(color: .black, location: 1),
+                    ], startPoint: .top, endPoint: .bottom)
+                }
+        }
     }
 
     private func advance(by offset: Int) {
