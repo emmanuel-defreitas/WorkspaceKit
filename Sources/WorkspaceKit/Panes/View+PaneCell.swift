@@ -31,6 +31,7 @@ struct PaneCellView: View {
     @Environment(WorkspacePreferences.self) private var preferences
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.ignoresSafeArea) private var ignoresSafeArea
+    @Environment(\.appearsActive) private var appearsActive
     //@Environment(\.toolbarHeight) private var toolbarHeight
     @State private var isHovered = false
 
@@ -50,13 +51,15 @@ struct PaneCellView: View {
 
     var body: some View {
 
-        PaneSurfaceView(isFocused: isFocused, namespace: namespace) {
+        PaneSurfaceView(isFocused: isFocused, contentOpacity: contentOpacity, namespace: namespace) {
             PaneContentView(pane: pane)
         }
         .overlayPreferenceValue(PaneTitleKey.self) { paneTitle in
             // Kept while dragging, since the drag belongs to the header.
             ZStack(alignment: .top) {
                 if showHeaders {
+                    headerBackdrop
+                        .transition(.opacity)
                     header(paneTitle)
                         .transition(
                             reduceMotion
@@ -84,7 +87,6 @@ struct PaneCellView: View {
                 controller.focusPane(pane.id, isDeliberate: false)
             }
         }
-        .opacity(!preferences.fadesInactivePanes || isFocused || isHovered ? 1 : 0.5)
         // Simultaneous, so clicking a header button also focuses its pane.
         .simultaneousGesture(TapGesture().onEnded { controller.focusPane(pane.id) })
         .simultaneousGesture(zoomGesture, isEnabled: tab.canZoom)
@@ -95,17 +97,42 @@ struct PaneCellView: View {
         .accessibilityAddTraits(isFocused ? .isSelected : [])
     }
 
+    /// Fades the content of a pane without focus on an opaque surface, so the pane never
+    /// reads as see-through. The surface itself keeps its full color.
+    private var contentOpacity: Double {
+        guard preferences.fadesInactivePanes, !isFocused, !isHovered else { return 1 }
+        return PaneTheme.contentOpacity(isFocused: false, windowIsActive: appearsActive)
+    }
+
     private func header(_ paneTitle: PaneTitle?) -> some View {
         PaneHeaderView(
             pane: pane,
             paneTitle: paneTitle,
             tab: tab,
             isTopLeading: isTopLeading,
-            showsControls: isHovered || isDragging,
+            showsControls: isFocused || isDragging,
             lowersHeader: preferences.headerVisibility == .always && isHovered && !reduceMotion,
             drag: $drag,
             onDragEnded: onDragEnded
         )
+    }
+
+    /// The material strip under the header: a blur over the content that fades out with a
+    /// linear gradient, instead of a solid bar.
+    private var headerBackdrop: some View {
+        Rectangle()
+            .fill(.ultraThinMaterial)
+            .mask {
+                LinearGradient(stops: [
+                    .init(color: .black, location: 0),
+                    .init(color: .black, location: 0.55),
+                    .init(color: .clear, location: 1),
+                ], startPoint: .top, endPoint: .bottom)
+            }
+            .frame(height: PaneTheme.headerHeight * 1.5)
+            .clipShape(floatingHeaderShape)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     /// A floating header rounds its top corners with the pane and keeps its bottom ones square.

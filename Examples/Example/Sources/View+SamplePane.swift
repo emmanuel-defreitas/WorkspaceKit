@@ -21,7 +21,7 @@ struct SamplePane: View {
                 get: { library.notes[pane.id] ?? "" },
                 set: { library.notes[pane.id] = $0 }
             ))
-
+            .scrollContentBackground(.hidden)
             .font(.body)
             .padding()
             .padding(.top, headerHeight)
@@ -100,21 +100,10 @@ private struct SampleScrollEdge: ViewModifier {
     let height: CGFloat
 
     func body(content: Content) -> some View {
+        // The kit's header lays a gradient-faded material over the content,
+        // so the content itself stays opaque and scrolls under the blur.
         content
             .scrollEdgeEffectStyle(.soft, for: .top)
-            // The header is a sibling overlay, so both scroll renderers need
-            // the same fade even when there is no system toolbar above them.
-            .mask {
-                VStack(spacing: 0) {
-                    LinearGradient(stops: [
-                        .init(color: .clear, location: 0),
-                        .init(color: .black.opacity(0.07), location: 0.6),
-                        .init(color: .black, location: 1)
-                    ], startPoint: .top, endPoint: .bottom)
-                    .frame(height: height * 1.2)
-                    Color.black
-                }
-            }
     }
 }
 

@@ -27,7 +27,8 @@ struct PaneHeaderView: View {
     let tab: WorkspaceTab
     /// True while the pane sits at the very top-leading of the workspace's layout.
     let isTopLeading: Bool
-    /// True while the pointer is over the pane, or the pane is being dragged.
+    /// True while the pane is focused or being dragged; the window-style controls at the
+    /// trailing end stay hidden otherwise.
     let showsControls: Bool
     /// Moves the entire row together while keeping the drag area fixed.
     let lowersHeader: Bool
@@ -70,10 +71,18 @@ struct PaneHeaderView: View {
                 .onHover { isHoveringTitle = $0 }
             Spacer(minLength: 0)
             PaneControlsView(pane: pane, tab: tab)
+                .opacity(showsControls ? 1 : 0)
+                .allowsHitTesting(showsControls)
+                .accessibilityHidden(!showsControls)
+                .animation(PaneTheme.hoverAnimation, value: showsControls)
         }
         .padding(.horizontal, PaneTheme.headerInset * 0.5)
         .padding(.vertical, PaneTheme.headerInset)
         .frame(height: PaneTheme.headerHeight)
+        .contentShape(Rectangle())
+        // The empty strip moves the window, as a toolbar would; the title's own drag
+        // gesture and the controls' buttons take the pointer first.
+        .gesture(WindowDragGesture())
         .background {
             if preventsWindowMovement && tab.canMovePanes {
                 PaneWindowDragGuard(phase: windowDragPhase)
