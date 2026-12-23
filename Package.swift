@@ -25,6 +25,7 @@ let package = Package(
         .package(url: "https://github.com/krzysztofzablocki/Inject", from: "1.0.0"),
         .package(url: "https://github.com/siteline/SwiftUI-Introspect.git", from: "27.2.0"),
         .package(url: "https://github.com/divadretlaw/WindowSceneReader.git", from: "3.3.0"),
+        .package(url: "https://github.com/exyte/Grid.git", from: "1.5.0"),
     ],
     targets: [
         .macro(name: "ActionKitMacros", dependencies: [
@@ -59,6 +60,7 @@ let package = Package(
             .product(name: "SwiftUIIntrospect", package: "swiftui-introspect"),
             .product(name: "WindowSceneReader", package: "windowscenereader"),
             .product(name: "Inject", package: "Inject"),
+            .product(name: "ExyteGrid", package: "Grid"),
         ], swiftSettings: settings),
         .testTarget(name: "ActionKitTests", dependencies: [
             "ActionKit", "ActionKitMacros",
