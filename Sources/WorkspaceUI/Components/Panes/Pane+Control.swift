@@ -10,11 +10,13 @@ import SwiftUI
     /// A pane's window-style controls, sized like the window's own traffic lights.
     ///
     /// At rest they are gray dots; each takes its color and glyph while the pointer is on it.
-    /// The green light opens a window-style popover over the pane below: the pane's split
-    /// options in the row marked Split, the arrange row the consumer hands in, an Expand
-    /// or Shrink item, and the consumer's custom slots. The red one closes the pane.
+    /// Clicking the green light toggles the pane's zoom. Dwelling on it opens a window-style
+    /// popover over the pane below: the pane's split options in the row marked Split, the
+    /// arrange row the consumer hands in, an Expand or Shrink item, and the consumer's
+    /// custom slots. The red one closes the pane.
     ///
-    /// - A zoomed pane takes no split or arrange options, so only Shrink and the slots remain.
+    /// - A zoomed pane takes no split or arrange options, so its green light acts as
+    ///   Shrink alone and the popover stays closed until the pane is tiled again.
     /// - ``PaneWindowControlsSlot`` is the popover's open row: the app can add any pane options
     ///   it likes there, such as "Move to Workspace 2" or "Open in New Window".
     /// - The red light closes the pane; each action's own closures carry its sounds.
@@ -93,12 +95,18 @@ public struct PaneWindowControls: View {
         // MARK: - Lights
 
     private var zoomTitle: LocalizedStringKey {
-        "Pane Options"
+        canZoom ? (isZoomed ? "Shrink Pane" : "Expand Pane") : "Pane Options"
     }
 
     private var zoomLight: some View {
         Button(zoomTitle) {
-            schedulePopover(!showsPopover)
+            if canZoom {
+                popoverTask?.cancel()
+                showsPopover = false
+                onZoom()
+            } else {
+                schedulePopover(!showsPopover)
+            }
         }
         .buttonStyle(.trafficLight(.onHover, role: .resize, isExpanded: isZoomed))
             // Stays lit while its popover is open, as the pointer is in there.
@@ -141,7 +149,8 @@ public struct PaneWindowControls: View {
     private func setZoomHovered(_ hovering: Bool) {
         isZoomHovered = hovering
         if hovering {
-            guard showsZoomLight else { return }
+            // A zoomed pane's light acts as Shrink alone, so no popover while zoomed.
+            guard showsZoomLight, !isZoomed else { return }
             schedulePopover(true, after: PaneControlTheme.flyoutDwell)
         }
     }
