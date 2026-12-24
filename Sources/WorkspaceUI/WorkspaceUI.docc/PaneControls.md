@@ -37,6 +37,7 @@ struct HeaderActions: View {
                     controller.movePaneToNewTab(pane.id)
                 }
             ],
+            onMinimize: tab.canMinimize ? { controller.minimizePane(pane.id) } : nil,
             onZoom: { controller.toggleZoom(pane.id) },
             onClose: { controller.closePane(pane.id) }
         )

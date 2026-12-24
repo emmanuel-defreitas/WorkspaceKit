@@ -50,7 +50,7 @@ public struct GridPanesView: View {
                     autobalance: controller.preferences.autobalancesSplits
                 )
             }
-            let geometry = preview?.geometry ?? (droppedLayout ?? tab.layout).overridingRatios(liveRatios)
+            let geometry = preview?.geometry ?? (droppedLayout ?? tab.visibleLayout).overridingRatios(liveRatios)
                 .geometry(in: bounds, gap: PaneTheme.gap)
             // The grid tiles the resting panes; a dragged or zoomed pane overlays it.
             let elevatedID = drag?.paneID ?? zoomedPaneID
@@ -84,7 +84,8 @@ public struct GridPanesView: View {
                        value: preview?.target)
             .animation(controller.preferences.animation, value: drag?.paneID)
         }
-        .onChange(of: tab.layout) { droppedLayout = nil }
+        .overlay(alignment: .bottom) { MinimizedPaneBar(tab: tab) }
+        .onChange(of: tab.visibleLayout) { droppedLayout = nil }
         // The controller measures against this to decide whether another pane fits.
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in
             Task { controller.panesSize = size }
@@ -126,7 +127,7 @@ public struct GridPanesView: View {
     ) -> some View {
         let isLifted = drag?.paneID == pane.id
         let frame = isLifted ? geometry.panes[pane.id] ?? .zero : bounds
-        let isTopLeading = isLifted ? tab.layout.paneIDs.first == pane.id : true
+        let isTopLeading = isLifted ? tab.visibleLayout.paneIDs.first == pane.id : true
         let scale: CGFloat = isLifted ? 2.0 / 3.0 : 1
 
         return cell(for: pane, bounds: bounds, isTopLeading: isTopLeading)
@@ -139,7 +140,7 @@ public struct GridPanesView: View {
     private func cell(for pane: Pane, bounds: CGRect, isTopLeading: Bool? = nil) -> some View {
         PaneCellView(
             pane: pane, namespace: glassNamespace, tab: tab,
-            isTopLeading: isTopLeading ?? (tab.layout.paneIDs.first == pane.id),
+            isTopLeading: isTopLeading ?? (tab.visibleLayout.paneIDs.first == pane.id),
             drag: $drag
         ) {
             drop(in: bounds)
@@ -186,14 +187,14 @@ public struct GridPanesView: View {
     private func drop(in bounds: CGRect) {
         guard let drag else { return }
         // A fast release can run the gesture closure from before the first preview.
-        let lifted = tab.layout.geometry(in: bounds, gap: PaneTheme.gap, lifting: drag)
+        let lifted = tab.visibleLayout.geometry(in: bounds, gap: PaneTheme.gap, lifting: drag)
         let target = PaneDragPreview.target(for: drag, in: lifted)
         // Publish the new layout before removing the live preview.
         switch target {
         case let .pane(other, zone):
             controller.movePane(drag.paneID, onto: other, zone: zone)
-            if let saved = controller.selectedTab, saved.id == tab.id, saved.layout != tab.layout {
-                droppedLayout = saved.layout
+            if let saved = controller.selectedTab, saved.id == tab.id, saved.visibleLayout != tab.visibleLayout {
+                droppedLayout = saved.visibleLayout
             }
         case .newTab:
             controller.movePaneToNewTab(drag.paneID)

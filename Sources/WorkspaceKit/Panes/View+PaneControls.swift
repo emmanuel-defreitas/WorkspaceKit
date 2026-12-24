@@ -12,6 +12,7 @@ import SwiftUI
 
 /// The window-style lights at the trailing end of a pane's header (``PaneWindowControls``).
 ///
+/// - The yellow light moves the pane to the floating bar at the bottom of the tab.
 /// - The green light opens a popover with Split Right and Split Down, the Arrange row
 ///   (swap left, right, up, or down), and Expand or Shrink.
 /// - A split is dimmed while a new pane wouldn't fit on that side: the tab is at its limit,
@@ -35,6 +36,7 @@ struct PaneControlsView: View {
                 split(.bottom, icon: .splitDown),
             ],
             arrangeOptions: paneArrange,
+            onMinimize: tab.canMinimize ? { controller.minimizePane(pane.id) } : nil,
             onZoom: {
                 WorkspaceAction.zoomPane.sound.play()
                 controller.toggleZoom(pane.id)
@@ -75,14 +77,14 @@ struct PaneControlsView: View {
 
     /// Swaps the pane with its neighbour on that side, dimmed while it has none.
     private func arrange(_ edge: PaneEdge) -> PaneSplitOption {
-        let hasNeighbor = tab.layout
+        let hasNeighbor = tab.visibleLayout
             .neighbour(of: pane.id, toward: edge, wraps: false) != nil
         return PaneSplitOption(
             icon: swapIcon(edge),
             label: String(localized: "Swap \(edge.label)"),
             isEnabled: hasNeighbor && tab.canMovePanes
         ) {
-            if let neighbour = tab.layout.neighbour(of: pane.id, toward: edge, wraps: false) {
+            if let neighbour = tab.visibleLayout.neighbour(of: pane.id, toward: edge, wraps: false) {
                 controller.movePane(pane.id, onto: neighbour, zone: .swap)
             }
         }

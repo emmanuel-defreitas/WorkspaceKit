@@ -26,11 +26,19 @@ nonisolated public extension WorkspaceTab {
     /// The panes in reading order (left to right, top to bottom).
     var orderedPanes: [Pane] { layout.paneIDs.compactMap { pane($0) } }
 
+    /// The tree used for tiling and hit testing. A minimized leaf yields its space to its sibling.
+    var visibleLayout: PaneLayout {
+        minimizedPaneIDs.reduce(layout) { tree, id in tree.removing(id) ?? tree }
+    }
+
+    /// Keep one pane available for editing and keyboard focus.
+    var canMinimize: Bool { panes.count - minimizedPaneIDs.count > 1 }
+
     /// A lone pane already fills the tab, so there is nothing to zoom.
-    var canZoom: Bool { panes.count > 1 }
+    var canZoom: Bool { panes.count - minimizedPaneIDs.count > 1 }
 
     /// Panes move only while there's another one to move beside, and none is zoomed.
-    var canMovePanes: Bool { panes.count > 1 && zoomedPaneID == nil }
+    var canMovePanes: Bool { canZoom && zoomedPaneID == nil }
 
     /// What the tab holds, in a line: the description of the pane it speaks for.
     var summary: String? { leadPane?.description }
@@ -47,7 +55,8 @@ nonisolated public extension WorkspaceTab {
         _ paneID: Pane.ID, toward edge: PaneEdge,
         in size: CGSize, gap: CGFloat, minimum: CGSize, autobalance: Bool
     ) -> Bool {
-        guard canAddPane, layout.contains(paneID) else { return false }
+        // A new split must still fit when all minimized panes are restored.
+        guard canAddPane, visibleLayout.contains(paneID) else { return false }
         let split = layout.splitting(paneID, with: UUID(), on: edge, splitID: UUID())
         let frames = (autobalance ? split.equalized() : split)
             .geometry(in: CGRect(origin: .zero, size: size), gap: gap)

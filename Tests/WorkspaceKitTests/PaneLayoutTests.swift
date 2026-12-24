@@ -41,6 +41,48 @@ import Testing
         PaneLayout.pane(a).splitting(a, with: b, on: .right, splitID: splitID)
     }
 
+    @Test func minimizingPreservesTheDocumentAndDividerAcrossSaveAndRestore() throws {
+        var tab = WorkspaceTab(pane: Pane(id: a, title: "Notes"))
+        tab.split(a, toward: .right, adding: Pane(id: b, title: "Photo"), autobalance: false)
+        let bounds = CGRect(x: 0, y: 0, width: 900, height: 600)
+        let divider = try #require(tab.layout.geometry(in: bounds, gap: 8).splits.first)
+        tab.setRatio(0.32, ofSplit: divider.id)
+        let original = tab
+        tab.toggleZoom(b)
+        tab.minimize(b)
+        tab.focus(b) // A simultaneous click on the header can arrive after the button.
+        #expect(tab.focusedPaneID == a)
+        #expect(tab.zoomedPaneID == nil)
+        #expect(tab.visibleLayout.geometry(in: bounds, gap: 8).panes == [a: bounds])
+        #expect(tab.orderedPanes == original.orderedPanes)
+        #expect(!tab.canZoom && !tab.canMovePanes && !tab.canMinimize)
+
+        var saved = try JSONDecoder().decode(WorkspaceTab.self, from: JSONEncoder().encode(tab))
+        #expect(saved == tab)
+        saved.show(b)
+        #expect(saved == original)
+    }
+
+    @Test func focusSkipsMinimizedPanesAndClosingTheLastVisibleOneRestoresANeighbor() {
+        var tab = WorkspaceTab(pane: Pane(id: a, title: "A"))
+        tab.split(a, toward: .right, adding: Pane(id: b, title: "B"), autobalance: false)
+        tab.split(b, toward: .right, adding: Pane(id: c, title: "C"), autobalance: false)
+        tab.minimize(b)
+        tab.moveFocus(toward: .left, wraps: false)
+        #expect(tab.focusedPaneID == a)
+        tab.focusAdjacentPane(step: 1)
+        #expect(tab.focusedPaneID == c)
+        tab.minimize(c)
+        tab.minimize(a)
+        #expect(tab.minimizedPaneIDs == [b, c])
+        tab.remove(a, autobalance: true)
+        #expect(tab.focusedPaneID == b)
+        #expect(tab.visibleLayout == .pane(b))
+        tab.remove(c, autobalance: true)
+        #expect(tab.minimizedPaneIDs.isEmpty)
+        #expect(tab.layout == .pane(b))
+    }
+
     // MARK: - Splitting
 
     @Test func splittingPutsTheNewPaneOnTheSideAskedFor() {

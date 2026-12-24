@@ -29,6 +29,7 @@ public struct PanesView: View {
     public let tab: WorkspaceTab
 
     @Environment(WorkspaceController.self) private var controller
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var glassNamespace
     /// The pane being dragged by its header, while it is.
     @State private var drag: PaneDrag?
@@ -50,17 +51,21 @@ public struct PanesView: View {
                     autobalance: controller.preferences.autobalancesSplits
                 )
             }
-            let geometry = preview?.geometry ?? (droppedLayout ?? tab.layout).overridingRatios(liveRatios)
+            let geometry = preview?.geometry ?? (droppedLayout ?? tab.visibleLayout).overridingRatios(liveRatios)
                 .geometry(in: bounds, gap: PaneTheme.gap)
+            // Keep minimized documents mounted at a real size so editors retain their state.
+            let savedFrames = tab.minimizedPaneIDs.isEmpty ? [:] : tab.layout.geometry(in: bounds, gap: PaneTheme.gap).panes
 
             ZStack(alignment: .topLeading) {
                 ForEach(tab.panes) { pane in
                     let isLifted = drag?.paneID == pane.id
                     let isZoomed = zoomedPaneID == pane.id
-                    let isHidden = zoomedPaneID != nil && !isZoomed
-                    let frame = isZoomed ? bounds : geometry.panes[pane.id] ?? .zero
+                    let minimized = tab.minimizedPaneIDs.contains(pane.id)
+                    let isHidden = minimized || (zoomedPaneID != nil && !isZoomed)
+                    let frame = isZoomed ? bounds : geometry.panes[pane.id] ?? savedFrames[pane.id] ?? .zero
+                    let parking = minimized && !reduceMotion
                     // Keep the lifted title at its original position within the pane.
-                    let isTopLeading = isLifted ? tab.layout.paneIDs.first == pane.id : frame.origin == .zero
+                    let isTopLeading = isLifted ? tab.visibleLayout.paneIDs.first == pane.id : frame.origin == .zero
                     let scale: CGFloat = isLifted ? 2.0 / 3.0 : 1
 
                     PaneCellView(
@@ -70,13 +75,15 @@ public struct PanesView: View {
                         drop(in: bounds)
                     }
                     .frame(width: frame.width * scale, height: frame.height * scale)
-                    .offset(x: frame.minX, y: frame.minY)
+                    .scaleEffect(parking ? 0.1 : 1, anchor: .bottomLeading)
+                    .offset(x: parking ? 24 : frame.minX, y: parking ? bounds.maxY - 24 - frame.height : frame.minY)
 
                     // Panes are glass, so anything left under a zooming pane shows through
                     // it. The others fade out before it has grown over them, and fade back
                     // in once it has shrunk most of the way.
                     .animation(zoomFade(isHidden: isHidden)) { $0.opacity(isHidden ? 0 : 1) }
                     .allowsHitTesting(!isHidden)
+                    .disabled(minimized)
                     .accessibilityHidden(isHidden)
                     .zIndex(isLifted ? 4 : (isZoomed || raisedPaneID == pane.id ? 1 : 0))
                     .transaction { if isLifted { $0.animation = nil } }
@@ -102,7 +109,8 @@ public struct PanesView: View {
                        value: preview?.target)
             .animation(controller.preferences.animation, value: drag?.paneID)
         }
-        .onChange(of: tab.layout) { droppedLayout = nil }
+        .overlay(alignment: .bottom) { MinimizedPaneBar(tab: tab) }
+        .onChange(of: tab.visibleLayout) { droppedLayout = nil }
         .onChange(of: tab.zoomedPaneID) { old, new in
             raise(restoredFrom: old, to: new)
         }
@@ -159,14 +167,14 @@ public struct PanesView: View {
     private func drop(in bounds: CGRect) {
         guard let drag else { return }
         // A fast release can run the gesture closure from before the first preview.
-        let lifted = tab.layout.geometry(in: bounds, gap: PaneTheme.gap, lifting: drag)
+        let lifted = tab.visibleLayout.geometry(in: bounds, gap: PaneTheme.gap, lifting: drag)
         let target = PaneDragPreview.target(for: drag, in: lifted)
         // Publish the new layout before removing the live preview.
         switch target {
         case let .pane(other, zone):
             controller.movePane(drag.paneID, onto: other, zone: zone)
-            if let saved = controller.selectedTab, saved.id == tab.id, saved.layout != tab.layout {
-                droppedLayout = saved.layout
+            if let saved = controller.selectedTab, saved.id == tab.id, saved.visibleLayout != tab.visibleLayout {
+                droppedLayout = saved.visibleLayout
             }
         case .newTab:
             controller.movePaneToNewTab(drag.paneID)
@@ -174,5 +182,49 @@ public struct PanesView: View {
             break
         }
         self.drag = nil
+    }
+}
+
+/// Floats above the pane content so scrolling and resizing never move the restore buttons.
+struct MinimizedPaneBar: View {
+    let tab: WorkspaceTab
+    @Environment(WorkspaceController.self) private var controller
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        if !tab.minimizedPaneIDs.isEmpty {
+            HStack(spacing: PaneTheme.gap) {
+                ForEach(tab.panes.filter { tab.minimizedPaneIDs.contains($0.id) }) { pane in
+                    Button {
+                        controller.showPane(pane.id, inTab: tab.id)
+                    } label: {
+                        HStack(spacing: 10) {
+                            PaneIconView(icon: pane.displayIcon, side: 24)
+                                .foregroundStyle(Color.accentColor)
+                            Text(pane.title)
+                                .font(.headline)
+                                .lineLimit(1)
+                            Spacer(minLength: 0)
+                            Circle()
+                                .fill(Color.accentColor.opacity(0.45))
+                                .frame(width: 16, height: 16)
+                        }
+                        .padding(.horizontal, 16)
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .contentShape(PaneTheme.shape)
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: PaneTheme.shape)
+                    .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
+                    .pointerStyle(.link)
+                    .help("Restore \(pane.title)")
+                    .accessibilityLabel("Restore \(pane.title)")
+                    .accessibilityIdentifier("workspace.minimized.\(pane.id)")
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
+            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+        }
     }
 }

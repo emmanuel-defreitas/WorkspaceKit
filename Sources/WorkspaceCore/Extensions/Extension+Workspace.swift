@@ -14,12 +14,12 @@ nonisolated public extension Workspace {
     /// A pane, the tab it is in, and the part of that tab's layout it occupies.
     typealias PaneRegion = (pane: Pane, tabID: WorkspaceTab.ID, region: PaneLayoutRegion)
 
-    /// Every pane, the tab it's in, and the area of that tab's layout it fills.
+    /// Every tiled pane, the tab it's in, and the area of that tab's layout it fills.
     ///
     /// Regions come in reading order: tabs, then each tab's panes left to right, top to bottom.
     var paneRegions: [PaneRegion] {
         tabs.flatMap { tab in
-            let frames = tab.layout.unitFrames()
+            let frames = tab.visibleLayout.unitFrames()
             return tab.orderedPanes.compactMap { pane -> PaneRegion? in
                 guard let frame = frames[pane.id] else { return nil }
                 return PaneRegion(pane: pane, tabID: tab.id, region: PaneLayoutRegion(frame: frame))

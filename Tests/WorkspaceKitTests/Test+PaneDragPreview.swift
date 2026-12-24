@@ -37,6 +37,16 @@ struct PaneDragPreviewTests {
         #expect(tab == original)
     }
 
+    @Test func aMinimizedPaneIsNeverADropTarget() {
+        var tab = WorkspaceTab(pane: a)
+        tab.split(a.id, toward: .right, adding: b, autobalance: false)
+        tab.split(b.id, toward: .bottom, adding: c, autobalance: false)
+        tab.minimize(c.id)
+        let result = preview(tab, at: CGPoint(x: 600, y: 795))
+        #expect(result.target == .pane(b.id, .edge(.bottom)))
+        #expect(result.geometry.panes[c.id] == nil)
+    }
+
     @Test func fastDropOverTheOriginalDividerUsesTheExpandedNeighbor() {
         var tab = WorkspaceTab(pane: a)
         tab.split(a.id, toward: .right, adding: b, autobalance: false)

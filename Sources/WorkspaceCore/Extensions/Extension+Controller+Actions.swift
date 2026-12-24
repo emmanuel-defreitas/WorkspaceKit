@@ -74,7 +74,7 @@ public extension WorkspaceController {
     func canSplit(_ paneID: Pane.ID? = nil, toward edge: PaneEdge) -> Bool {
         guard let tab = selectedTab, let target = paneID ?? tab.focusedPaneID else { return false }
         // Before the panes have been laid out there is no size to measure against.
-        guard panesSize != .zero else { return tab.canAddPane }
+        guard panesSize != .zero else { return tab.canAddPane && tab.visibleLayout.contains(target) }
         return tab.canSplit(
             target,
             toward: edge,
@@ -113,6 +113,14 @@ public extension WorkspaceController {
         }
     }
 
+    /// Moves a pane to its tab's floating bar, keeping its document open.
+    func minimizePane(_ paneID: Pane.ID? = nil) {
+        update { workspace in
+            guard let target = paneID ?? workspace.selectedTab?.focusedPaneID else { return }
+            workspace.updateSelectedTab { $0.minimize(target) }
+        }
+    }
+
     // MARK: - Focus
     /// `isDeliberate`: `false` when focus only followed the pointer, which leaves
     ///   a new tab untouched.
@@ -123,7 +131,7 @@ public extension WorkspaceController {
     /// Goes to a pane in any tab: selects the tab and focuses the pane.
     func showPane(_ paneID: Pane.ID, inTab tabID: WorkspaceTab.ID) {
         update(.focus) { workspace in
-            workspace.updateTab(tabID) { $0.focus(paneID) }
+            workspace.updateTab(tabID) { $0.show(paneID) }
             workspace.selectTab(tabID)
         }
     }
@@ -133,7 +141,7 @@ public extension WorkspaceController {
         updateCollection(.focus) { collection in
             collection.select(workspaceID)
             collection.updateSelected { workspace in
-                workspace.updateTab(tabID) { $0.focus(paneID) }
+                workspace.updateTab(tabID) { $0.show(paneID) }
                 workspace.selectTab(tabID)
             }
         }

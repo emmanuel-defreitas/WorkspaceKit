@@ -119,7 +119,7 @@ public struct PaneCellView: View {
             paneTitle: paneTitle,
             tab: tab,
             isTopLeading: isTopLeading,
-            showsControls: isFocused || isDragging,
+            showsControls: isFocused || isDragging || isHovered,
             lowersHeader: preferences.headerVisibility == .always && isHovered && !reduceMotion,
             drag: $drag,
             onDragEnded: onDragEnded

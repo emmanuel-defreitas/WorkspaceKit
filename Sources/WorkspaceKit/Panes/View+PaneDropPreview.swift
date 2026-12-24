@@ -17,7 +17,7 @@ struct PaneDragPreview {
     let landingFrame: CGRect?
 
     init(tab: WorkspaceTab, drag: PaneDrag, bounds: CGRect, autobalance: Bool) {
-        let lifted = tab.layout.geometry(in: bounds, gap: PaneTheme.gap, lifting: drag)
+        let lifted = tab.visibleLayout.geometry(in: bounds, gap: PaneTheme.gap, lifting: drag)
         target = Self.target(for: drag, in: lifted)
         // Run the same move as the controller on a value copy. This accounts for
         // pinned dividers and autobalancing without writing to the workspace.
@@ -33,7 +33,7 @@ struct PaneDragPreview {
             return
         }
 
-        var result = projected.layout.geometry(in: bounds, gap: PaneTheme.gap)
+        var result = projected.visibleLayout.geometry(in: bounds, gap: PaneTheme.gap)
         landingFrame = result.panes[drag.paneID]
         result.panes[drag.paneID] = lifted.panes[drag.paneID]
         geometry = result
