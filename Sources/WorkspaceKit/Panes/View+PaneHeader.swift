@@ -21,7 +21,7 @@ import SwiftUI
 /// - While the pane leads the workspace with the sidebar closed and the content under the
 ///   titlebar, the window's own traffic lights share the header's leading corner, so the
 ///   title moves to the middle for the while.
-struct PaneHeaderView: View {
+public struct PaneHeaderView: View {
     let pane: Pane
     let paneTitle: PaneTitle?
     let tab: WorkspaceTab
@@ -47,7 +47,7 @@ struct PaneHeaderView: View {
     @Environment(WorkspacePreferences.self) private var preferences
     @Environment(\.paneDragPreventsWindowMovement) private var preventsWindowMovement
 
-    var body: some View {
+    public var body: some View {
         HStack(spacing: PaneTheme.headerTitleSpacing) {
             if centersTitle {
                 // Balances the controls at the trailing end, so the title sits in the middle.
@@ -62,7 +62,7 @@ struct PaneHeaderView: View {
                 .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
                 .glassEffect(
                     isPointerOnHeader || isDragging ?
-                        .regular.interactive() :
+                        .clear.interactive() :
                         .identity, in: .buttonBorder
                 )
                 .contentShape(.interaction, Rectangle())
@@ -70,12 +70,14 @@ struct PaneHeaderView: View {
                 .pointerStyle(pointerStyle)
                 .onHover { isHoveringTitle = $0 }
             Spacer(minLength: 0)
-            PaneControlsView(pane: pane, tab: tab)
-                .opacity(showsControls ? 1 : 0)
-                .allowsHitTesting(showsControls)
-                .accessibilityHidden(!showsControls)
-                .animation(PaneTheme.hoverAnimation, value: showsControls)
+            // Removed, not faded: the lights' glass renders in a system layer
+            // that ignores a SwiftUI opacity of zero.
+            if showsControls {
+                PaneControlsView(pane: pane, tab: tab)
+                    .transition(.move(edge: .trailing).combined(with: .opacity).animation(.interpolatingSpring))
+            }
         }
+        .animation(PaneTheme.hoverAnimation, value: showsControls)
         .padding(.horizontal, PaneTheme.headerInset * 0.5)
         .padding(.vertical, PaneTheme.headerInset)
         .frame(height: PaneTheme.headerHeight)

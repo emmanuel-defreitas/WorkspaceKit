@@ -16,7 +16,7 @@ import SwiftUI
 /// - Spreading two fingers over the pane zooms it, and pinching restores the layout.
 /// - The header follows the "Pane headers" preference: a strip of its own, a strip that
 ///   floats over the content on hover, or nothing.
-struct PaneCellView: View {
+public struct PaneCellView: View {
     let pane: Pane
     let namespace: Namespace.ID
     let tab: WorkspaceTab
@@ -49,7 +49,7 @@ struct PaneCellView: View {
         }
     }
 
-    var body: some View {
+   public var body: some View {
 
         PaneSurfaceView(isFocused: isFocused, contentOpacity: contentOpacity, namespace: namespace) {
             PaneContentView(pane: pane)
@@ -64,7 +64,9 @@ struct PaneCellView: View {
                         .transition(
                             reduceMotion
                                 ? .opacity
-                                : .move(edge: .top).combined(with: .opacity).animation(.bouncy))
+                                : .move(edge: .top)
+                                      .combined(with: .opacity)
+                                      .animation(.bouncy))
                 }
             }
             // Clipped at the pane's top edge, so the header slides in from under it, with
@@ -121,15 +123,15 @@ struct PaneCellView: View {
     /// linear gradient, instead of a solid bar.
     private var headerBackdrop: some View {
         Rectangle()
-            .fill(.ultraThinMaterial)
+            .fill(.thinMaterial)
             .mask {
                 LinearGradient(stops: [
-                    .init(color: .black, location: 0),
-                    .init(color: .black, location: 0.55),
+                    .init(color: .black.opacity(1), location: 0),
+                    .init(color: .black.opacity(0.4), location: 0.6),
                     .init(color: .clear, location: 1),
                 ], startPoint: .top, endPoint: .bottom)
             }
-            .frame(height: PaneTheme.headerHeight * 1.5)
+            .frame(height: PaneTheme.headerHeight * 1.1)
             .clipShape(floatingHeaderShape)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
