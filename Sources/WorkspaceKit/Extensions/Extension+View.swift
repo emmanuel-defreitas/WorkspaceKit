@@ -72,65 +72,6 @@ public extension View {
         }
         return ignoresSafeArea(regions)
     }
-        /// Wrap your ScrollView + floating overlays in this container modifier.
-        /// `detectionYRange` defines the vertical band (in container coordinates) that triggers the switch.
-        func trackDynamicBackgroundScheme(
-            default defaultScheme: ColorScheme = .light,
-            detectionYRange: ClosedRange<CGFloat> = 0...60
-        ) -> some View {
-            modifier(DynamicBackgroundSchemeContainer(
-                defaultScheme: defaultScheme,
-                detectionYRange: detectionYRange
-            ))
-        }
-
-        /// Tag a section or card inside the ScrollView with its visual brightness.
-        func backgroundScheme(_ scheme: ColorScheme) -> some View {
-            modifier(DynamicBackgroundSchemeReporter(scheme: scheme))
-        }
-}
-
-private struct DynamicBackgroundSchemeContainer: ViewModifier {
-    let defaultScheme: ColorScheme
-    let detectionYRange: ClosedRange<CGFloat>
-    @State private var activeScheme: ColorScheme?
-
-    func body(content: Content) -> some View {
-        content
-            .coordinateSpace(name: "DynamicSchemeScrollSpace")
-            .environment(\.scrollDetectionZone, detectionYRange)
-            .onPreferenceChange(DynamicBackgroundSchemePreferenceKey.self) { newScheme in
-                if let newScheme, newScheme != activeScheme {
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        activeScheme = newScheme
-                    }
-                }
-            }
-            .environment(\.backgroundScheme, activeScheme ?? defaultScheme)
-    }
-}
-
-private struct DynamicBackgroundSchemeReporter: ViewModifier {
-    let scheme: ColorScheme
-    @Environment(\.scrollDetectionZone) private var detectionZone
-    @State private var isIntersecting = false
-
-    func body(content: Content) -> some View {
-        // Copy the main-actor environment value into a local so the
-        // Sendable geometry transform closure captures a plain value.
-        let zone = detectionZone
-        return content
-            .onGeometryChange(for: Bool.self) { proxy in
-                let frame = proxy.frame(in: .named("DynamicSchemeScrollSpace"))
-                return frame.minY <= zone.upperBound && frame.maxY >= zone.lowerBound
-            } action: { intersecting in
-                isIntersecting = intersecting
-            }
-            .preference(
-                key: DynamicBackgroundSchemePreferenceKey.self,
-                value: isIntersecting ? scheme : nil
-            )
-    }
 }
 
 extension SafeAreaRegions {

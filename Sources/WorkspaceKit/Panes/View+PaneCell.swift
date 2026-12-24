@@ -34,6 +34,10 @@ public struct PaneCellView: View {
     @Environment(\.appearsActive) private var appearsActive
     //@Environment(\.toolbarHeight) private var toolbarHeight
     @State private var isHovered = false
+    /// The background scheme sampled by the pane's content, used by the header's title color.
+    /// `nil` while no sampler in the content has reported; the system scheme stands in then.
+    @State private var sampledScheme: ColorScheme?
+    @Environment(\.colorScheme) private var colorScheme
 
     private var isFocused: Bool { tab.focusedPaneID == pane.id }
     private var isDragging: Bool { drag?.paneID == pane.id }
@@ -76,6 +80,9 @@ public struct PaneCellView: View {
             .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
         }
         .transformPreference(PaneTitleKey.self) { $0 = nil }
+        .onPreferenceChange(DynamicBackgroundSchemePreferenceKey.self) { scheme in
+            sampledScheme = scheme
+        }
         .background(isDragging ? PaneTheme.liftBackground : Color.clear, in: PaneTheme.shape)
         .shadow(
             color: isDragging ? PaneTheme.liftShadow : .clear,
@@ -117,6 +124,7 @@ public struct PaneCellView: View {
             drag: $drag,
             onDragEnded: onDragEnded
         )
+        .environment(\.dynamicBackgroundScheme, sampledScheme ?? colorScheme)
     }
 
     /// The material strip under the header: a blur over the content that fades out with a
@@ -124,6 +132,9 @@ public struct PaneCellView: View {
     private var headerBackdrop: some View {
         Rectangle()
             .fill(.thinMaterial)
+            // Render the material's dark variant over dark content, so the
+            // strip never reads as a light band on top of a dark pane.
+            .environment(\.colorScheme, sampledScheme ?? colorScheme)
             .mask {
                 LinearGradient(stops: [
                     .init(color: .black.opacity(1), location: 0),

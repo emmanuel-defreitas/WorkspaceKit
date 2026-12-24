@@ -3,18 +3,32 @@ import SwiftUI
 import WebKit
 import WorkspaceCore
 import WorkspaceKit
+import WorkspaceUI
 
 struct SamplePane: View {
     let library: SampleLibrary
     let pane: Pane
 
     @Environment(WorkspacePreferences.self) private var preferences: WorkspacePreferences?
+    /// The latest value sampled by an `AutoSamplingScrollContainer` in this pane's
+    /// content; panes without a sampler fall back to the system scheme.
+    @State private var sampledScheme: ColorScheme?
+    @Environment(\.colorScheme) private var colorScheme
 
     private var headerHeight: CGFloat {
         preferences?.headerVisibility == .hidden ? 0 : PaneTheme.headerHeight
     }
 
     var body: some View {
+        content
+            .onPreferenceChange(DynamicBackgroundSchemePreferenceKey.self) { scheme in
+                sampledScheme = scheme
+            }
+            .paneTitle("\(pane.title) - current bg scheme = '\((sampledScheme ?? colorScheme) == .dark ? "dark" : "light")'")
+    }
+
+    @ViewBuilder
+    private var content: some View {
         switch library.sample(for: pane) {
         case nil:
             TextEditor(text: Binding(
@@ -38,7 +52,6 @@ struct SamplePane: View {
                 get: { library.selections[pane.id] ?? 0 },
                 set: { library.selections[pane.id] = $0 }
             ))
-            .paneTitle()
         case .web:
             MissionGuideView()
                 .modifier(SampleScrollEdge(height: headerHeight))
@@ -119,6 +132,11 @@ private struct MissionGuideView: View {
     var body: some View {
         if let url = Bundle.main.url(forResource: "mission", withExtension: "html") {
             WebView(url: url)
+                // Sample the band the pane header floats over; the width is
+                // clamped to the viewport at sampling time.
+                .autoSampleBackgroundScheme(detectionRect: CGRect(
+                    x: 0, y: 0, width: .greatestFiniteMagnitude, height: PaneTheme.headerHeight * 1.5
+                ))
         } else {
             ContentUnavailableView("Mission guide unavailable", systemImage: "globe")
         }

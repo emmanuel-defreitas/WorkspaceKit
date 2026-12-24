@@ -43,6 +43,7 @@ public struct PaneHeaderView: View {
     /// Remains installed until mouse-up so Escape cannot restart the same drag.
     @State private var escapeMonitor: Any?
     @Environment(\.appearsActive) private var appearsActive
+    @Environment(\.dynamicBackgroundScheme) private var backgroundScheme
     @Environment(\.ignoresSafeArea) private var ignoresSafeArea
     @Environment(WorkspacePreferences.self) private var preferences
     @Environment(\.paneDragPreventsWindowMovement) private var preventsWindowMovement
@@ -57,7 +58,7 @@ public struct PaneHeaderView: View {
                     .accessibilityHidden(true)
             }
             title
-                .modifier(PaneTitleContrast(enabled: adaptsToContent))
+                .foregroundStyle(adaptsToContent ? AnyShapeStyle(contentForeground) : AnyShapeStyle(.primary))
                 .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
                 .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
                 .glassEffect(
@@ -110,7 +111,11 @@ public struct PaneHeaderView: View {
     }
 
     private var displayTitle: String { paneTitle?.title ?? pane.title }
+    /// The drag pill carries its own background, so the sampled foreground must not
+    /// apply while the pointer is on the title or dragging it.
     private var adaptsToContent: Bool { paneTitle != nil && !isPointerOnHeader && !isDragging }
+    /// White over a dark background, black over a light one.
+    private var contentForeground: Color { backgroundScheme == .dark ? .white : .black }
     private var isPointerOnHeader: Bool { isHoveringTitle && tab.canMovePanes }
     private var isDragging: Bool { drag?.paneID == pane.id }
 
@@ -124,7 +129,7 @@ public struct PaneHeaderView: View {
     private var title: some View {
         HStack(spacing: PaneTheme.headerTitleSpacing) {
             PaneIconView(icon: icon)
-                .foregroundStyle(paneTitle != nil || isPointerOnHeader || isDragging ? .primary : .secondary)
+                .foregroundStyle(iconForeground)
             VStack(alignment: .leading, spacing: 0) {
                 Text(displayTitle)
                     .font(.body)
@@ -133,11 +138,16 @@ public struct PaneHeaderView: View {
                 if let description = pane.description {
                     Text(description)
                         .font(.caption)
-                        .foregroundStyle(adaptsToContent ? .primary : .secondary)
+                        .foregroundStyle(adaptsToContent ? AnyShapeStyle(contentForeground) : AnyShapeStyle(.secondary))
                         .lineLimit(1)
                 }
             }
         }
+    }
+
+    private var iconForeground: AnyShapeStyle {
+        if adaptsToContent { return AnyShapeStyle(contentForeground) }
+        return AnyShapeStyle(paneTitle != nil || isPointerOnHeader || isDragging ? .primary : .secondary)
     }
 
     /// True while the window's traffic lights sit in this header's leading corner: the pane

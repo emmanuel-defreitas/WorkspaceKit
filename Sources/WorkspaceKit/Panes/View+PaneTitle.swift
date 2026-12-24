@@ -28,30 +28,3 @@ nonisolated struct PaneTitleKey: PreferenceKey {
         if let next = nextValue() { value = next }
     }
 }
-
-/// Use the live backdrop as the input to the blend operations. Only the title
-/// glyphs are drawn in multiple passes, so scrolling doesn't require capturing
-/// the document or updating SwiftUI state. Keep this off the controls and glass.
-struct PaneTitleContrast: ViewModifier {
-    let enabled: Bool
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        if enabled {
-            ZStack {
-                // Desaturate the pixels under each glyph, then stretch a narrow
-                // band of gray (0.45...0.47) to black and white before inverting.
-                // Inversion alone leaves mid-gray text on mid-gray backgrounds.
-                content.foregroundStyle(.white).blendMode(.color)
-                content.foregroundStyle(Color(white: 0.55)).blendMode(.colorBurn)
-                    .accessibilityHidden(true)
-                content.foregroundStyle(Color(white: 0.96)).blendMode(.colorDodge)
-                    .accessibilityHidden(true)
-                content.foregroundStyle(.white).blendMode(.difference)
-                    .accessibilityHidden(true)
-            }
-        } else {
-            content
-        }
-    }
-}

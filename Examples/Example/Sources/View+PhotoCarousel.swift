@@ -1,4 +1,5 @@
 import SwiftUI
+import WorkspaceUI
 
 /// The sample library keeps each pane's position when it moves or resizes.
 struct PhotoCarousel: View {
@@ -10,6 +11,9 @@ struct PhotoCarousel: View {
         (title: "Earth from space", file: "AS08-16-2593"),
         (title: "Lunar far side", file: "AS08-17-2670")
     ]
+
+    /// The height of the bottom band sampled for the floating controls.
+    private static let detectionBandHeight: CGFloat = 72
 
     var body: some View {
         GeometryReader { pane in
@@ -37,8 +41,21 @@ struct PhotoCarousel: View {
             .scrollTargetBehavior(.paging)
             .scrollPosition(id: page, anchor: .center)
             .scrollIndicators(.hidden)
+            .overlay(alignment: .bottom) {
+                CarouselControls(
+                    title: photos[selection].title,
+                    position: selection + 1,
+                    count: photos.count,
+                    advance: advance(by:)
+                )
+            }
+            .autoSampleBackgroundScheme(detectionRect: CGRect(
+                x: 0,
+                y: max(pane.size.height - Self.detectionBandHeight, 0),
+                width: pane.size.width,
+                height: Self.detectionBandHeight
+            ))
         }
-        .overlay(alignment: .bottom) { controls }
     }
 
     private var page: Binding<Int?> {
@@ -48,18 +65,34 @@ struct PhotoCarousel: View {
         )
     }
 
-    private var controls: some View {
+    private func advance(by offset: Int) {
+        withAnimation(reduceMotion ? nil : .snappy) {
+            selection = (selection + offset + photos.count) % photos.count
+        }
+    }
+}
+
+/// Floating controls that adapt their foreground contrast to the photo behind them.
+private struct CarouselControls: View {
+    let title: String
+    let position: Int
+    let count: Int
+    let advance: (Int) -> Void
+
+    @Environment(\.dynamicBackgroundScheme) private var backgroundScheme
+
+    var body: some View {
         HStack {
-            Button("Previous photo", systemImage: "chevron.left") { advance(by: -1) }
+            Button("Previous photo", systemImage: "chevron.left") { advance(-1) }
             Spacer(minLength: 4)
             VStack(spacing: 4) {
-                Text(photos[selection].title).font(.headline).lineLimit(1)
-                Text("NASA · \(selection + 1) / \(photos.count)").font(.caption.monospacedDigit())
+                Text(title).font(.headline).lineLimit(1)
+                Text("NASA · \(position) / \(count)").font(.caption.monospacedDigit())
             }
-            .foregroundStyle(.white)
+            .foregroundStyle(backgroundScheme == .dark ? Color.white : Color.black)
             .accessibilityElement(children: .combine)
             Spacer(minLength: 4)
-            Button("Next photo", systemImage: "chevron.right") { advance(by: 1) }
+            Button("Next photo", systemImage: "chevron.right") { advance(1) }
         }
         .labelStyle(.iconOnly)
         .buttonStyle(.glass)
@@ -79,11 +112,8 @@ struct PhotoCarousel: View {
                     ], startPoint: .top, endPoint: .bottom)
                 }
         }
-    }
-
-    private func advance(by offset: Int) {
-        withAnimation(reduceMotion ? nil : .snappy) {
-            selection = (selection + offset + photos.count) % photos.count
-        }
+        // After .background, so the glass buttons and the material's
+        // light/dark variant both follow the sampled scheme.
+        .colorScheme(backgroundScheme)
     }
 }
