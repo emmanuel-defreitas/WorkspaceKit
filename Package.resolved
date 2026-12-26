@@ -1,5 +1,5 @@
 {
-  "originHash" : "0c1141d03a68b76eb12dcbbfddf7842a36faf192096d66afc0a0e0057e4d49f9",
+  "originHash" : "734d50d89e1e2f9846250202271e0f9de561c3da55cba6a6981f56ec38793365",
   "pins" : [
     {
       "identity" : "bodega",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "8b6f463204ecbeb2de3119d64651f31fd53820e0",
         "version" : "3.1.0"
+      }
+    },
+    {
+      "identity" : "grid",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/exyte/Grid.git",
+      "state" : {
+        "revision" : "c4d1cabb0c7fcbd35f664c31ad23e7aa32bc3dd4",
+        "version" : "1.5.4"
       }
     },
     {

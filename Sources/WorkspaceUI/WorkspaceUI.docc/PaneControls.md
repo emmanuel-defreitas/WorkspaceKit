@@ -37,6 +37,7 @@ struct HeaderActions: View {
                     controller.movePaneToNewTab(pane.id)
                 }
             ],
+            onMinimize: tab.canMinimize ? { controller.minimizePane(pane.id) } : nil,
             onZoom: { controller.toggleZoom(pane.id) },
             onClose: { controller.closePane(pane.id) }
         )
@@ -58,7 +59,7 @@ HStack {
         .buttonStyle(.trafficLight(.onHover, role: .close))
         .help("Close pane")
     Button("Restore", action: restore)
-        .buttonStyle(.trafficLight(.onHover, role: .resize, isExpanded: true))
+        .buttonStyle(.trafficLight(.onHover, role: .resize(true)))
         .help("Restore layout")
 }
 .panelControlGroup()

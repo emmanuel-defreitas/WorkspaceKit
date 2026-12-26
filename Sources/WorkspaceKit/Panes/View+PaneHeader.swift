@@ -5,6 +5,7 @@
 //  Created by Emmanuel De Freitas on 11/29/26.
 //
 
+import ActionKit
 import AppKit
 import WorkspaceUI
 import WorkspaceCore
@@ -21,7 +22,7 @@ import SwiftUI
 /// - While the pane leads the workspace with the sidebar closed and the content under the
 ///   titlebar, the window's own traffic lights share the header's leading corner, so the
 ///   title moves to the middle for the while.
-struct PaneHeaderView: View {
+public struct PaneHeaderView: View {
     let pane: Pane
     let paneTitle: PaneTitle?
     let tab: WorkspaceTab
@@ -32,6 +33,9 @@ struct PaneHeaderView: View {
     let showsControls: Bool
     /// Moves the entire row together while keeping the drag area fixed.
     let lowersHeader: Bool
+    /// The controls the pane's content supplied with `paneControls`, which stand in for
+    /// the standard lights. `nil` keeps the standard ones.
+    var customControls: AnyView? = nil
     /// The drag in progress, shared with ``PanesView``, which draws where it would land.
     @Binding var drag: PaneDrag?
     /// Called when a drag by this header ends, so ``PanesView`` can drop the pane.
@@ -43,26 +47,28 @@ struct PaneHeaderView: View {
     /// Remains installed until mouse-up so Escape cannot restart the same drag.
     @State private var escapeMonitor: Any?
     @Environment(\.appearsActive) private var appearsActive
+    @Environment(\.dynamicBackgroundScheme) private var backgroundScheme
     @Environment(\.ignoresSafeArea) private var ignoresSafeArea
     @Environment(WorkspacePreferences.self) private var preferences
+    @Environment(WorkspaceController.self) private var controller
     @Environment(\.paneDragPreventsWindowMovement) private var preventsWindowMovement
 
-    var body: some View {
+    public var body: some View {
         HStack(spacing: PaneTheme.headerTitleSpacing) {
             if centersTitle {
                 // Balances the controls at the trailing end, so the title sits in the middle.
                 Spacer(minLength: 0)
-                PaneControlsView(pane: pane, tab: tab)
+                controls
                     .hidden()
                     .accessibilityHidden(true)
             }
             title
-                .modifier(PaneTitleContrast(enabled: adaptsToContent))
+                .foregroundStyle(adaptsToContent ? AnyShapeStyle(contentForeground) : AnyShapeStyle(.primary))
                 .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
                 .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
                 .glassEffect(
                     isPointerOnHeader || isDragging ?
-                        .regular.interactive() :
+                        .clear.interactive() :
                         .identity, in: .buttonBorder
                 )
                 .contentShape(.interaction, Rectangle())
@@ -70,12 +76,14 @@ struct PaneHeaderView: View {
                 .pointerStyle(pointerStyle)
                 .onHover { isHoveringTitle = $0 }
             Spacer(minLength: 0)
-            PaneControlsView(pane: pane, tab: tab)
-                .opacity(showsControls ? 1 : 0)
-                .allowsHitTesting(showsControls)
-                .accessibilityHidden(!showsControls)
-                .animation(PaneTheme.hoverAnimation, value: showsControls)
+            // Removed, not faded: the lights' glass renders in a system layer
+            // that ignores a SwiftUI opacity of zero.
+            if showsControls {
+                controls
+                    .transition(.move(edge: .trailing).combined(with: .opacity).animation(.interpolatingSpring))
+            }
         }
+        .animation(PaneTheme.hoverAnimation, value: showsControls)
         .padding(.horizontal, PaneTheme.headerInset * 0.5)
         .padding(.vertical, PaneTheme.headerInset)
         .frame(height: PaneTheme.headerHeight)
@@ -107,8 +115,43 @@ struct PaneHeaderView: View {
         .environment(\.isDragging, isDragging)
     }
 
+    /// The content's own controls when it supplied some, or the standard lights.
+    @ViewBuilder
+    private var controls: some View {
+        if let customControls {
+            customControls
+                .padding(PaneControlTheme.groupInsets)
+                .panelControlGroup()
+                .environment(\.canZoom, tab.canZoom)
+                .environment(\.isZoomed, tab.zoomedPaneID == pane.id)
+                .environment(\.canMinimize, tab.canMinimize)
+                .environment(\.paneControlActionHandler, PaneControlActionHandler(id: pane.id) { perform($0) })
+                .accessibilityElement(children: .contain)
+        } else {
+            PaneControlsView(pane: pane, tab: tab)
+        }
+    }
+
+    /// Performs a standard action for a custom control, with the standard lights' sounds.
+    private func perform(_ action: PaneControlAction) {
+        switch action {
+        case .close:
+            WorkspaceAction.closePane.sound.play()
+            controller.closePane(pane.id)
+        case .minimize:
+            controller.minimizePane(pane.id)
+        case .expand:
+            WorkspaceAction.zoomPane.sound.play()
+            controller.toggleZoom(pane.id)
+        }
+    }
+
     private var displayTitle: String { paneTitle?.title ?? pane.title }
+    /// The drag pill carries its own background, so the sampled foreground must not
+    /// apply while the pointer is on the title or dragging it.
     private var adaptsToContent: Bool { paneTitle != nil && !isPointerOnHeader && !isDragging }
+    /// White over a dark background, black over a light one.
+    private var contentForeground: Color { backgroundScheme == .dark ? .white : .black }
     private var isPointerOnHeader: Bool { isHoveringTitle && tab.canMovePanes }
     private var isDragging: Bool { drag?.paneID == pane.id }
 
@@ -122,7 +165,7 @@ struct PaneHeaderView: View {
     private var title: some View {
         HStack(spacing: PaneTheme.headerTitleSpacing) {
             PaneIconView(icon: icon)
-                .foregroundStyle(paneTitle != nil || isPointerOnHeader || isDragging ? .primary : .secondary)
+                .foregroundStyle(iconForeground)
             VStack(alignment: .leading, spacing: 0) {
                 Text(displayTitle)
                     .font(.body)
@@ -131,11 +174,16 @@ struct PaneHeaderView: View {
                 if let description = pane.description {
                     Text(description)
                         .font(.caption)
-                        .foregroundStyle(adaptsToContent ? .primary : .secondary)
+                        .foregroundStyle(adaptsToContent ? AnyShapeStyle(contentForeground) : AnyShapeStyle(.secondary))
                         .lineLimit(1)
                 }
             }
         }
+    }
+
+    private var iconForeground: AnyShapeStyle {
+        if adaptsToContent { return AnyShapeStyle(contentForeground) }
+        return AnyShapeStyle(paneTitle != nil || isPointerOnHeader || isDragging ? .primary : .secondary)
     }
 
     /// True while the window's traffic lights sit in this header's leading corner: the pane

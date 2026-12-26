@@ -13,7 +13,7 @@ import SwiftUI
     /// Clicking the green light toggles the pane's zoom. Dwelling on it opens a window-style
     /// popover over the pane below: the pane's split options in the row marked Split, the
     /// arrange row the consumer hands in, an Expand or Shrink item, and the consumer's
-    /// custom slots. The red one closes the pane.
+    /// custom slots. The optional yellow light minimizes the pane. The red one closes it.
     ///
     /// - A zoomed pane takes no split or arrange options, so its green light acts as
     ///   Shrink alone and the popover stays closed until the pane is tiled again.
@@ -32,11 +32,14 @@ public struct PaneWindowControls: View {
     public let arrangeOptions: [PaneSplitOption]
         /// Any custom options the app adds below Expand, in order. Empty hides them.
     public let slots: [PaneWindowControlsSlot]
+    /// Requests minimization. Omit to hide the yellow light.
+    public let onMinimize: (() -> Void)?
     /// Requests a switch between zoom and the tiled layout.
     public let onZoom: () -> Void
     /// Requests removal of this pane from the host.
     public let onClose: () -> Void
 
+    @State private var isMinimizeHovered = false
     @State private var isZoomHovered = false
     @State private var isCloseHovered = false
     @State private var showsPopover = false
@@ -49,6 +52,7 @@ public struct PaneWindowControls: View {
         splits: [PaneSplitOption] = [],
         arrangeOptions: [PaneSplitOption] = [],
         slots: [PaneWindowControlsSlot] = [],
+        onMinimize: (() -> Void)? = nil,
         onZoom: @escaping () -> Void,
         onClose: @escaping () -> Void
     ) {
@@ -57,6 +61,7 @@ public struct PaneWindowControls: View {
         self.splits = splits
         self.arrangeOptions = arrangeOptions
         self.slots = slots
+        self.onMinimize = onMinimize
         self.onZoom = onZoom
         self.onClose = onClose
     }
@@ -67,11 +72,19 @@ public struct PaneWindowControls: View {
         canZoom || showsSplits || showsArrangeRow
     }
     private var isPointerOnControls: Bool {
-        isZoomHovered || isCloseHovered
+        isMinimizeHovered || isZoomHovered || isCloseHovered
     }
 
     public var body: some View {
         HStack(spacing: PaneControlTheme.spacing) {
+            if let onMinimize {
+                Button("Minimize Pane", action: onMinimize)
+                    .buttonStyle(.trafficLight(.onHover, role: .minimize))
+                    .linkPointer()
+                    .onHover { isMinimizeHovered = $0 }
+                    .help("Minimize Pane")
+                    .accessibilityLabel("Minimize Pane")
+            }
             if showsZoomLight {
                 zoomLight
             }
@@ -108,9 +121,8 @@ public struct PaneWindowControls: View {
                 schedulePopover(!showsPopover)
             }
         }
-        .buttonStyle(.trafficLight(.onHover, role: .resize, isExpanded: isZoomed))
+        .buttonStyle(.trafficLight(.onHover, role: .resize(isZoomed)))
             // Stays lit while its popover is open, as the pointer is in there.
-
         .linkPointer()
         .onHover { setZoomHovered($0) }
         .help(zoomTitle)
@@ -241,6 +253,7 @@ public struct PaneSplitOption: Identifiable {
             slots: [
                 PaneWindowControlsSlot(icon: .symbol(.rectangleStack), title: "Move to Workspace 2") {},
             ],
+            onMinimize: {},
             onZoom: { isZoomed.toggle() },
             onClose: {}
         )
@@ -248,7 +261,7 @@ public struct PaneSplitOption: Identifiable {
         HStack(spacing: PaneControlTheme.spacing) {
             Button("Close") {}.buttonStyle(.trafficLight(role: .close))
             Button("Minimize") {}.buttonStyle(.trafficLight(role: .minimize))
-            Button("Zoom") {}.buttonStyle(.trafficLight(role: .resize))
+            Button("Zoom") {}.buttonStyle(.trafficLight(role: .resize()))
             Button("Plain") {}.buttonStyle(.trafficLight())
         }
         .panelControlGroup()

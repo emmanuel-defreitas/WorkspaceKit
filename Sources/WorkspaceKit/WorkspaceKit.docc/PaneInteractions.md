@@ -15,6 +15,12 @@ if controller.canSplit(toward: .right) {
 
 Drag a divider to pin a ratio. Only the final value is saved. Double-click the divider to balance its subtree, or call `balancePanes()` to rebalance the whole layout including pinned splits. Divider accessibility actions adjust the split in five percentage point steps.
 
+## Minimize and restore a pane
+
+Click the yellow minus in a pane header or choose **Minimize Pane** from its context menu. Its neighbor fills the gap. Click the pane's name in the floating bar at the bottom of the tab or in the sidebar to restore it and give it focus.
+
+Use `controller.minimizePane(pane.id)` and `controller.showPane(pane.id, inTab: tab.id)` for custom controls. Each tab keeps at least one pane visible. Minimized panes still count toward the five-pane limit. Use `tab.visibleLayout` for the current tiles and `tab.layout` for the complete split tree.
+
 ## Overlay a title on a photo
 
 Apply `.paneTitle()` to the content inside the pane renderer. Let the photo extend beneath the header. The icon, title and description adapt to the pixels behind them as the content moves. On hover or drag, the title uses the glass surface's foreground style. The window controls keep their usual colors.

@@ -31,6 +31,9 @@ struct PaneMenu: View {
 
             Divider()
 
+            Button("Minimize Pane", systemImage: "minus.circle") { controller.minimizePane(pane.id) }
+                .disabled(!tab.canMinimize)
+
             Button(isZoomed ? .restoreLayout : .zoomPane) { controller.toggleZoom(pane.id) }
             .disabled(!tab.canZoom)
 
