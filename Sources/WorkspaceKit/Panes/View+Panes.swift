@@ -22,15 +22,20 @@ import SwiftUI
 /// - Dragging a pane's header onto another pane places it on that side, or swaps the two
 ///   when dropped in the middle. Dragged above the panes, it moves to a tab of its own.
 public struct PanesView: View {
-    /// Creates the workspace component from host inputs.
+    /// Lays out the supplied tab using the controller and preferences from the environment.
     public init(tab: WorkspaceTab) { self.tab = tab }
 
+    /// The selected tab whose layout, focus and zoom state determine the pane frames.
     public let tab: WorkspaceTab
 
     @Environment(WorkspaceController.self) private var controller
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var glassNamespace
     /// The pane being dragged by its header, while it is.
     @State private var drag: PaneDrag?
+    /// The controller writes synchronously, but the parent may deliver the updated
+    /// tab one layout pass after the gesture ends.
+    @State private var droppedLayout: PaneLayout?
     /// Ratios of the dividers being dragged, laid over the saved layout until the drag ends.
     @State private var liveRatios: [PaneSplit.ID: CGFloat] = [:]
     /// A pane that was just restored from zoom, kept above the others while it shrinks back.
@@ -39,53 +44,77 @@ public struct PanesView: View {
     public var body: some View {
         GeometryReader { proxy in
             let bounds = CGRect(origin: .zero, size: proxy.size)
-            let geometry = tab.layout.overridingRatios(liveRatios)
-                .geometry(in: bounds, gap: PaneTheme.gap, lifting: drag)
             let zoomedPaneID = tab.zoomedPaneID
-            let dropTarget = drag.flatMap { target(for: $0, in: geometry) }
+            let preview = drag.map {
+                PaneDragPreview(
+                    tab: tab, drag: $0, bounds: bounds,
+                    autobalance: controller.preferences.autobalancesSplits
+                )
+            }
+            let geometry = preview?.geometry ?? (droppedLayout ?? tab.visibleLayout).overridingRatios(liveRatios)
+                .geometry(in: bounds, gap: PaneTheme.gap)
+            // Keep minimized documents mounted at a real size so editors retain their state.
+            let savedFrames = tab.minimizedPaneIDs.isEmpty ? [:] : tab.layout.geometry(in: bounds, gap: PaneTheme.gap).panes
 
             ZStack(alignment: .topLeading) {
                 ForEach(tab.panes) { pane in
                     let isLifted = drag?.paneID == pane.id
                     let isZoomed = zoomedPaneID == pane.id
-                    let isHidden = zoomedPaneID != nil && !isZoomed
-                    let frame = isZoomed ? bounds : geometry.panes[pane.id] ?? .zero
+                    let minimized = tab.minimizedPaneIDs.contains(pane.id)
+                    let isHidden = minimized || (zoomedPaneID != nil && !isZoomed)
+                    let frame = isZoomed ? bounds : geometry.panes[pane.id] ?? savedFrames[pane.id] ?? .zero
+                    let parking = minimized && !reduceMotion
+                    // Keep the lifted title at its original position within the pane.
+                    let isTopLeading = isLifted ? tab.visibleLayout.paneIDs.first == pane.id : frame.origin == .zero
+                    let scale: CGFloat = isLifted ? 2.0 / 3.0 : 1
 
-                    PaneCellView(pane: pane, namespace: glassNamespace, tab: tab, drag: $drag) {
-                        drop(on: drag.flatMap { target(for: $0, in: geometry) })
+                    PaneCellView(
+                        pane: pane, namespace: glassNamespace, tab: tab,
+                        isTopLeading: isTopLeading, drag: $drag
+                    ) {
+                        drop(in: bounds)
                     }
-                    .frame(width: frame.width, height: frame.height)
-                    .offset(x: frame.minX, y: frame.minY)
+                    .frame(width: frame.width * scale, height: frame.height * scale)
+                    .scaleEffect(parking ? 0.1 : 1, anchor: .bottomLeading)
+                    .offset(x: parking ? 24 : frame.minX, y: parking ? bounds.maxY - 24 - frame.height : frame.minY)
+
                     // Panes are glass, so anything left under a zooming pane shows through
                     // it. The others fade out before it has grown over them, and fade back
                     // in once it has shrunk most of the way.
                     .animation(zoomFade(isHidden: isHidden)) { $0.opacity(isHidden ? 0 : 1) }
                     .allowsHitTesting(!isHidden)
+                    .disabled(minimized)
                     .accessibilityHidden(isHidden)
                     .zIndex(isLifted ? 4 : (isZoomed || raisedPaneID == pane.id ? 1 : 0))
                     .transaction { if isLifted { $0.animation = nil } }
                     .transition(PaneReveal(frame: frame, edge: PaneReveal.outerEdge(of: frame, in: bounds)))
+
                 }
 
-                if zoomedPaneID == nil {
+                // Preview dividers are temporary and cannot be resized.
+                if zoomedPaneID == nil && drag == nil {
                     ForEach(geometry.splits) { placement in
                         divider(for: placement)
                     }
                 }
 
-                if drag != nil {
-                    PaneDropPreview(target: dropTarget, geometry: geometry, bounds: bounds)
-                        .animation(
-                            controller.preferences.animation == nil ? nil : PaneTheme.dropAnimation,
-                            value: dropTarget
-                        )
-                        .zIndex(dropTarget == .newTab ? 5 : 3)
+                if let preview {
+                    PaneDropPreview(preview: preview, bounds: bounds)
+                        .zIndex(preview.target == .newTab ? 5 : 3)
                 }
             }
             .frame(width: bounds.width, height: bounds.height, alignment: .topLeading)
             .coordinateSpace(.named(PaneDrag.space))
+            .animation(controller.preferences.animation == nil ? nil : PaneTheme.dropAnimation,
+                       value: preview?.target)
             .animation(controller.preferences.animation, value: drag?.paneID)
         }
+        // The panes' own controls reach the bar here, as a minimized pane has no header.
+        .overlayPreferenceValue(PaneControlsKey.self, alignment: .bottom) { controls in
+            MinimizedPaneBar(tab: tab, customControls: controls.byPane)
+        }
+        .transformPreference(PaneControlsKey.self) { $0 = PaneControlsContent() }
+        .onChange(of: tab.visibleLayout) { droppedLayout = nil }
         .onChange(of: tab.zoomedPaneID) { old, new in
             raise(restoredFrom: old, to: new)
         }
@@ -139,38 +168,23 @@ public struct PanesView: View {
 
     // MARK: - Dragging panes
 
-    /// Where the dragged pane would land if dropped now: on the nearest side of the pane under
-    /// the pointer, in that pane's place when the pointer is near its middle, or in a new tab
-    /// when the pointer is above the panes.
-    private func target(for drag: PaneDrag, in geometry: PaneGeometry) -> PaneDropTarget? {
-        if drag.location.y < 0 {
-            return .newTab
-        }
-        guard let (targetID, frame) = geometry.panes.first(where: {
-            $0.key != drag.paneID && $0.value.contains(drag.location)
-        }) else { return nil }
-
-        let x = (drag.location.x - frame.minX) / max(frame.width, 1)
-        let y = (drag.location.y - frame.minY) / max(frame.height, 1)
-        let reach = PaneTheme.swapZoneReach
-        if abs(x - 0.5) < reach, abs(y - 0.5) < reach {
-            return .pane(targetID, .swap)
-        }
-        let distances: [(edge: PaneEdge, distance: CGFloat)] = [(.left, x), (.right, 1 - x), (.top, y), (.bottom, 1 - y)]
-        guard let nearest = distances.min(by: { $0.distance < $1.distance }) else { return nil }
-        return .pane(targetID, .edge(nearest.edge))
-    }
-
-    private func drop(on target: PaneDropTarget?) {
-        guard let paneID = drag?.paneID else { return }
-        drag = nil
+    private func drop(in bounds: CGRect) {
+        guard let drag else { return }
+        // A fast release can run the gesture closure from before the first preview.
+        let lifted = tab.visibleLayout.geometry(in: bounds, gap: PaneTheme.gap, lifting: drag)
+        let target = PaneDragPreview.target(for: drag, in: lifted)
+        // Publish the new layout before removing the live preview.
         switch target {
         case let .pane(other, zone):
-            controller.movePane(paneID, onto: other, zone: zone)
+            controller.movePane(drag.paneID, onto: other, zone: zone)
+            if let saved = controller.selectedTab, saved.id == tab.id, saved.visibleLayout != tab.visibleLayout {
+                droppedLayout = saved.visibleLayout
+            }
         case .newTab:
-            controller.movePaneToNewTab(paneID)
+            controller.movePaneToNewTab(drag.paneID)
         case nil:
             break
         }
+        self.drag = nil
     }
 }

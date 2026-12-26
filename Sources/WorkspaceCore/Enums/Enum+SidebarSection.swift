@@ -5,10 +5,9 @@
 //  Created by Emmanuel De Freitas on 12/2/26.
 //
 
-/// The sections of the sidebar, picked with the segmented control at its top
-/// (``SidebarView``).
+import WorkspaceUI
 
-import CorporaUI
+/// The sidebar destination selected by the section picker.
 nonisolated public enum SidebarSection: String, CaseIterable, Codable, Identifiable, Sendable {
     /// What isn't about one tab. Empty for now.
     case general

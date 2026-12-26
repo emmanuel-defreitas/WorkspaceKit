@@ -15,6 +15,7 @@ public struct ActionIcon<Value: Hashable & Sendable>: Hashable, Sendable {
     /// The state the symbol stands for. `nil` leaves it to the icon's place in its set.
     public let value: Value?
 
+    /// Associates a symbol name with a state, or uses it as the fallback when the value is nil.
     public init(name: String, value: Value? = nil) {
         self.name = name
         self.value = value

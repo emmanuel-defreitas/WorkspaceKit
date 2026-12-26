@@ -5,7 +5,7 @@
 //  Created by Emmanuel De Freitas on 11/30/26.
 //
 
-import CorporaUI
+import WorkspaceUI
 import SwiftUI
 
 /// Pickers whose label is a title and one of the app's icons, the way

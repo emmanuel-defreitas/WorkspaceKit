@@ -20,6 +20,7 @@ public struct ActionShortcut: Hashable, Sendable {
     /// The keys read as a chord or as a multi-press.
     public let kind: ActionShortcutKind
 
+    /// Builds a shortcut from ordered keys, retaining repeats for multi-press detection.
     public init(keys: [ActionKey]) {
         self.keys = keys
         self.kind = ActionShortcutKind(keys: keys)

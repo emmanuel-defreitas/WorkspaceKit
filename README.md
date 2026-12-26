@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="Documentation/Media/logo.png" width="100" height="100" alt="">
+  <img src="assets/logo.png" width="100" height="100" alt="">
 </p>
 <h1 align="center">WorkspaceKit</h1>
 <p align="center">Build a macOS workspace where people can arrange SwiftUI views side by side.</p>
@@ -34,8 +34,6 @@ Your app supplies the documents. WorkspaceKit manages the panes, sidebar, pinned
 | Move or swap | Drag a title to an edge to insert, or to the center to swap. Press **Esc** to cancel. |
 
 ## Quick start
-
-> This guide targets [0.2.0](https://github.com/emmanuel-defreitas/WorkspaceKit/tree/0.2.0). The source on `main` is [0.1.4](https://github.com/emmanuel-defreitas/WorkspaceKit/blob/0.1.4/README.md). Choose the release tag in Xcode to follow along.
 
 Use a macOS 26+ app target and an Xcode toolchain compatible with SwiftSyntax 604. The package uses Swift tools 6.3, SwiftUI and AppKit.
 

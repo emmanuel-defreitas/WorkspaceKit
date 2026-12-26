@@ -11,16 +11,16 @@ import Testing
 import WorkspaceCore
 import WorkspaceKit
 
-/// Compares the extracted surface to the pre-extraction rendering in both window states.
+/// Checks the document background and focus-dependent glass in both window states.
 @MainActor
 @Suite(.serialized)
 struct PaneAppearanceTests {
-    @Test func surfaceMatchesOriginalRendering() throws {
+    @Test func surfaceMatchesDocumentBackgroundAndGlass() throws {
         for scheme in [ColorScheme.light, .dark] {
             for focused in [true, false] {
                 for active in [true, false] {
-                    let actual = try render(SurfaceFixture(focused: focused, legacy: false), scheme, active)
-                    let baseline = try render(SurfaceFixture(focused: focused, legacy: true), scheme, active)
+                    let actual = try render(SurfaceFixture(focused: focused, reference: false), scheme, active)
+                    let baseline = try render(SurfaceFixture(focused: focused, reference: true), scheme, active)
                     #expect(actual == baseline)
                 }
             }
@@ -48,20 +48,20 @@ struct PaneAppearanceTests {
 /// Gives each rendition an equivalent namespace and content.
 private struct SurfaceFixture: View {
     let focused: Bool
-    let legacy: Bool
+    let reference: Bool
     @Namespace private var namespace
 
     var body: some View {
-        if legacy {
-            OriginalSurface(isFocused: focused, namespace: namespace) { Text("Pane content") }
+        if reference {
+            ReferenceSurface(isFocused: focused, namespace: namespace) { Text("Pane content") }
         } else {
             PaneSurfaceView(isFocused: focused, namespace: namespace) { Text("Pane content") }
         }
     }
 }
 
-/// The effective body of Corpora's original PaneSurfaceView, kept as a rendering fixture.
-private struct OriginalSurface<Content: View>: View {
+/// Reference styling without the pane's content sizing or clipping logic.
+private struct ReferenceSurface<Content: View>: View {
     let isFocused: Bool
     let namespace: Namespace.ID
     @ViewBuilder var content: Content
@@ -70,9 +70,9 @@ private struct OriginalSurface<Content: View>: View {
     var body: some View {
         let shape = PaneTheme.shape
         ZStack {
-            shape.fill(isFocused ? AnyShapeStyle(.bar) : AnyShapeStyle(.quinary))
+            shape.fill(Color(nsColor: .textBackgroundColor))
                 .glassEffect(
-                    isFocused ? .regular.interactive(false) : .identity.interactive(false),
+                    isFocused ? .clear.interactive(false) : .regular.interactive(false),
                     in: shape
                 )
                 .glassEffectTransition(.matchedGeometry)

@@ -18,13 +18,15 @@ import Observation
 /// - Nothing here is saved.
 @Observable
 public final class SidebarStore {
-    /// Creates the workspace component from host inputs.
+    /// Starts with no editing session or hovered row.
     public init() {}
 
 
     /// A row whose icon the pointer is on.
     public struct Hover: Equatable {
+        /// Tracks the pane under the pointer and its sidebar row rectangle.
         public init(place: PanePlace, rowFrame: CGRect) { self.place = place; self.rowFrame = rowFrame }
+        /// The address used to resolve the preview’s content.
         public let place: PanePlace
         /// The row's frame in `WorkspaceView`'s coordinate space.
         public let rowFrame: CGRect
@@ -36,4 +38,11 @@ public final class SidebarStore {
     public var editingTabID: WorkspaceTab.ID?
     /// The row whose icon the pointer is on, which opens that pane's quick view.
     public var hover: Hover?
+
+    /// Ends any in-progress rename. A tap elsewhere in the workspace calls this, and
+    /// the field's `FocusState` commit runs when focus drops.
+    public func endEditing() {
+        editingPaneID = nil
+        editingTabID = nil
+    }
 }

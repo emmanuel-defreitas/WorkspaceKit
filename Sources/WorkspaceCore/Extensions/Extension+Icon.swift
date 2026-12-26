@@ -5,51 +5,95 @@
 //  Created by Emmanuel De Freitas on 12/14/26.
 //
 
-import CorporaUI
+import WorkspaceUI
 import SFSymbols
 
-/// Workspace icon names; host applications register the Jiggicons artwork.
+/// Workspace icon names, drawn as SF Symbols.
 nonisolated public extension Icon {
-    static let add = Icon.jiggicon("add", menu: .plus)
-    static let close = Icon.jiggicon("dismiss", menu: .xmark)
-    static let collapse = Icon.jiggicon("chevron-down", menu: .chevronDown)
-    static let expand = Icon.jiggicon("chevron-right", menu: .chevronRight)
-    static let tree = Icon.jiggicon("list-bar-tree", menu: .listBulletRectangle)
-    static let pane = Icon.jiggicon("slide-text-title", menu: .rectangle)
-    static let paneDrag = Icon.jiggicon("drag", menu: .line3Horizontal)
-    static let splitLeft = Icon.jiggicon("panel-left", menu: .insetFilledLefthalfRectangle)
-    static let splitRight = Icon.jiggicon("panel-right", menu: .insetFilledRighthalfRectangle)
-    static let splitUp = Icon.jiggicon("panel-top", menu: .insetFilledTophalfRectangle)
-    static let splitDown = Icon.jiggicon("panel-bottom", menu: .insetFilledBottomhalfRectangle)
-    static let splitColumns = Icon.jiggicon("layout-column-two", menu: .rectangleSplit2x1)
-    static let splitRows = Icon.jiggicon("layout-row-two", menu: .rectangleSplit1x2)
-    static let focusLeft = Icon.jiggicon("arrow-left", menu: .arrowLeft)
-    static let focusRight = Icon.jiggicon("arrow-right", menu: .arrowRight)
-    static let focusUp = Icon.jiggicon("arrow-up", menu: .arrowUp)
-    static let focusDown = Icon.jiggicon("arrow-down", menu: .arrowDown)
-    static let zoomPane = Icon.jiggicon("arrow-maximize", menu: .arrowUpLeftAndArrowDownRight)
-    static let restoreLayout = Icon.jiggicon("arrow-minimize", menu: .arrowDownRightAndArrowUpLeft)
-    static let balancePanes = Icon.jiggicon("layout-column-three", menu: .rectangleSplit3x1)
-    static let moveToNewTab = Icon.jiggicon("arrow-square-up-right", menu: .arrowUpRightSquare)
-    static let nextPane = Icon.jiggicon("arrow-square-right", menu: .arrowRightSquare)
-    static let previousPane = Icon.jiggicon("arrow-square-left", menu: .arrowLeftSquare)
-    static let animationStyle = Icon.jiggicon("wand", menu: .wandAndSparkles)
-    static let paneHeaders = Icon.jiggicon("window-header-horizontal", menu: .macwindow)
-    static let fadeInactivePanes = Icon.jiggicon("circle-half-fill", menu: .circleLefthalfFilled)
-    static let autobalanceSplits = Icon.jiggicon("equal-circle", menu: .equalCircle)
-    static let focusFollowsPointer = Icon.jiggicon("cursor-hover", menu: .pointerArrowRays)
-    static let tab = Icon.jiggicon("tab-desktop", menu: .squareOnSquare)
-    static let newTab = Icon.jiggicon("tab-add", menu: .plusSquareOnSquare)
-    static let renameTab = Icon.jiggicon("rename", menu: .pencil)
-    static let closeOtherTabs = Icon.jiggicon("dismiss-square-multiple", menu: .xmarkSquare)
-    static let nextTab = Icon.jiggicon("arrow-next", menu: .arrowRightToLine)
-    static let previousTab = Icon.jiggicon("arrow-previous", menu: .arrowLeftToLine)
-    static let pinned = Icon.jiggicon("pin", menu: .pin)
-    static let pinTab = Icon.jiggicon("tab-pin", menu: .pin)
-    static let unpinTab = Icon.jiggicon("pin-off", menu: .pinSlash)
-    static let workspace = Icon.jiggicon("stack", menu: .rectangleStack)
-    static let newWorkspace = Icon.jiggicon("stack-add", menu: .rectangleStackBadgePlus)
-    static let moveToWorkspace = Icon.jiggicon("stack-arrow-forward", menu: .arrowshapeTurnUpRight)
-    static let workspaceTabs = Icon.jiggicon("tab-desktop-multiple", menu: .macwindowOnRectangle)
-    var symbol: String { symbolName ?? "square.dashed" }
+    /// The `.plus` symbol used for add.
+    static let add = Icon.symbol(.plus)
+    /// The `.xmark` symbol used for close.
+    static let close = Icon.symbol(.xmark)
+    /// The `.chevronDown` symbol used for collapse.
+    static let collapse = Icon.symbol(.chevronDown)
+    /// The `.chevronRight` symbol used for expand.
+    static let expand = Icon.symbol(.chevronRight)
+    /// The `.listBulletRectangle` symbol used for tree.
+    static let tree = Icon.symbol(.listBulletRectangle)
+    /// The `.rectangle` symbol used for pane.
+    static let pane = Icon.symbol(.rectangle)
+    /// The `.line3Horizontal` symbol used for pane drag.
+    static let paneDrag = Icon.symbol(.line3Horizontal)
+    /// The `.insetFilledLefthalfRighthalfRectangle` symbol used for split left.
+    static let splitLeft = Icon.symbol(.insetFilledLefthalfRighthalfRectangle)
+    /// The `.insetFilledRighthalfLefthalfRectangle` symbol used for split right.
+    static let splitRight = Icon.symbol(.insetFilledRighthalfLefthalfRectangle)
+    /// The `.insetFilledTophalfBottomhalfRectangle` symbol used for split up.
+    static let splitUp = Icon.symbol(.insetFilledTophalfBottomhalfRectangle)
+    /// The `.insetFilledBottomhalfTophalfRectangle` symbol used for split down.
+    static let splitDown = Icon.symbol(.insetFilledBottomhalfTophalfRectangle)
+    /// The `.rectangleSplit2x1` symbol used for split columns.
+    static let splitColumns = Icon.symbol(.rectangleSplit2x1)
+    /// The `.rectangleSplit1x2` symbol used for split rows.
+    static let splitRows = Icon.symbol(.rectangleSplit1x2)
+    /// The `.arrowLeft` symbol used for focus left.
+    static let focusLeft = Icon.symbol(.arrowLeft)
+    /// The `.arrowRight` symbol used for focus right.
+    static let focusRight = Icon.symbol(.arrowRight)
+    /// The `.arrowUp` symbol used for focus up.
+    static let focusUp = Icon.symbol(.arrowUp)
+    /// The `.arrowDown` symbol used for focus down.
+    static let focusDown = Icon.symbol(.arrowDown)
+    /// The `.arrowUpLeftAndArrowDownRight` symbol used for zoom pane.
+    static let zoomPane = Icon.symbol(.arrowUpLeftAndArrowDownRight)
+    /// The `.arrowDownRightAndArrowUpLeft` symbol used for restore layout.
+    static let restoreLayout = Icon.symbol(.arrowDownRightAndArrowUpLeft)
+    /// The `.rectangleSplit3x1` symbol used for balance panes.
+    static let balancePanes = Icon.symbol(.rectangleSplit3x1)
+    /// The `.arrowUpRightSquare` symbol used for move to new tab.
+    static let moveToNewTab = Icon.symbol(.arrowUpRightSquare)
+    /// The `.arrowRightSquare` symbol used for next pane.
+    static let nextPane = Icon.symbol(.arrowRightSquare)
+    /// The `.arrowLeftSquare` symbol used for previous pane.
+    static let previousPane = Icon.symbol(.arrowLeftSquare)
+    /// The `.wandAndSparkles` symbol used for animation style.
+    static let animationStyle = Icon.symbol(.wandAndSparkles)
+    /// The `.macwindow` symbol used for pane headers.
+    static let paneHeaders = Icon.symbol(.macwindow)
+    /// The `.circleLefthalfFilled` symbol used for fade inactive panes.
+    static let fadeInactivePanes = Icon.symbol(.circleLefthalfFilled)
+    /// The `.equalCircle` symbol used for autobalance splits.
+    static let autobalanceSplits = Icon.symbol(.equalCircle)
+    /// The `.pointerArrowRays` symbol used for focus follows pointer.
+    static let focusFollowsPointer = Icon.symbol(.pointerArrowRays)
+    /// The `.squareOnSquare` symbol used for tab.
+    static let tab = Icon.symbol(.squareOnSquare)
+    /// The `.plusSquareOnSquare` symbol used for new tab.
+    static let newTab = Icon.symbol(.plusSquareOnSquare)
+    /// The `.pencil` symbol used for rename tab.
+    static let renameTab = Icon.symbol(.pencil)
+    /// The `.xmarkSquare` symbol used for close other tabs.
+    static let closeOtherTabs = Icon.symbol(.xmarkSquare)
+    /// The `.arrowRightToLine` symbol used for next tab.
+    static let nextTab = Icon.symbol(.arrowRightToLine)
+    /// The `.arrowLeftToLine` symbol used for previous tab.
+    static let previousTab = Icon.symbol(.arrowLeftToLine)
+    /// The `.pin` symbol used for pinned.
+    static let pinned = Icon.symbol(.pin)
+    /// The `.pin` symbol used for pin tab.
+    static let pinTab = Icon.symbol(.pin)
+    /// The `.pinSlash` symbol used for unpin tab.
+    static let unpinTab = Icon.symbol(.pinSlash)
+    /// The `.rectangleStack` symbol used for workspace.
+    static let workspace = Icon.symbol(.rectangleStack)
+    /// The `.rectangleStackBadgePlus` symbol used for new workspace.
+    static let newWorkspace = Icon.symbol(.rectangleStackBadgePlus)
+    /// The `.arrowshapeTurnUpRight` symbol used for move to workspace.
+    static let moveToWorkspace = Icon.symbol(.arrowshapeTurnUpRight)
+    /// The `.macwindowOnRectangle` symbol used for workspace tabs.
+    static let workspaceTabs = Icon.symbol(.macwindowOnRectangle)
+    /// The `.sidebarLeading` symbol used for sidebar toggle.
+    static let sidebarToggle = Icon.symbol(.sidebarLeading)
+    /// The SF Symbol name for system controls such as menus.
+    var symbol: String { name }
 }

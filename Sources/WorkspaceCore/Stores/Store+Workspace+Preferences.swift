@@ -97,6 +97,7 @@ public final class WorkspacePreferences {
     @StoredValue(key: "workspace.preferences.isSidebarVisible")
     public var isSidebarVisible = true
 
+    /// The sidebar’s saved width in points.
     @ObservationIgnored
     @StoredValue(key: "workspace.preferences.sidebarWidth")
     public var sidebarWidth = SidebarTheme.defaultWidth

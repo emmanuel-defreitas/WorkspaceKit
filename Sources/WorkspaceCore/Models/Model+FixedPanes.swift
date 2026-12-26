@@ -14,7 +14,9 @@ import Foundation
 /// - Every pane in ``panes`` is in ``layout``, and the layout holds no other pane.
 /// - It has no way to split, close, move or resize: it is built whole and stays as built.
 nonisolated public struct FixedPanes: Equatable, Sendable {
+    /// The content descriptors referenced by the fixed layout.
     public let panes: [Pane]
+    /// The immutable arrangement of the supplied pane IDs.
     public let layout: PaneLayout
 
     /// One pane filling the area.

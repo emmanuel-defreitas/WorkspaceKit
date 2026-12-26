@@ -5,7 +5,7 @@
 //  Created by Emmanuel De Freitas on 11/29/26.
 //
 
-import CorporaUI
+import WorkspaceUI
 import SwiftUI
 
 /// Menu and keyboard helpers for `PaneEdge`, used by the pane commands and menus.
@@ -20,6 +20,7 @@ public extension PaneEdge {
         }
     }
 
+    /// The arrow key corresponding to this direction.
     var arrowKey: KeyEquivalent {
         switch self {
         case .left: .leftArrow

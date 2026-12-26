@@ -3,3 +3,10 @@
 Derived/
 xcuserdata/
 *.xcodeproj/
+/ExampleDerivedData/
+/Examples/**/*.xcworkspace/
+.openidea/
+/buildServer.json
+/Workspace.xcworkspace/
+Vendor/
+/Examples/Example/ExampleDerivedData/

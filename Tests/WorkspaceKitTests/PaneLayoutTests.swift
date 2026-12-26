@@ -41,6 +41,48 @@ import Testing
         PaneLayout.pane(a).splitting(a, with: b, on: .right, splitID: splitID)
     }
 
+    @Test func minimizingPreservesTheDocumentAndDividerAcrossSaveAndRestore() throws {
+        var tab = WorkspaceTab(pane: Pane(id: a, title: "Notes"))
+        tab.split(a, toward: .right, adding: Pane(id: b, title: "Photo"), autobalance: false)
+        let bounds = CGRect(x: 0, y: 0, width: 900, height: 600)
+        let divider = try #require(tab.layout.geometry(in: bounds, gap: 8).splits.first)
+        tab.setRatio(0.32, ofSplit: divider.id)
+        let original = tab
+        tab.toggleZoom(b)
+        tab.minimize(b)
+        tab.focus(b) // A simultaneous click on the header can arrive after the button.
+        #expect(tab.focusedPaneID == a)
+        #expect(tab.zoomedPaneID == nil)
+        #expect(tab.visibleLayout.geometry(in: bounds, gap: 8).panes == [a: bounds])
+        #expect(tab.orderedPanes == original.orderedPanes)
+        #expect(!tab.canZoom && !tab.canMovePanes && !tab.canMinimize)
+
+        var saved = try JSONDecoder().decode(WorkspaceTab.self, from: JSONEncoder().encode(tab))
+        #expect(saved == tab)
+        saved.show(b)
+        #expect(saved == original)
+    }
+
+    @Test func focusSkipsMinimizedPanesAndClosingTheLastVisibleOneRestoresANeighbor() {
+        var tab = WorkspaceTab(pane: Pane(id: a, title: "A"))
+        tab.split(a, toward: .right, adding: Pane(id: b, title: "B"), autobalance: false)
+        tab.split(b, toward: .right, adding: Pane(id: c, title: "C"), autobalance: false)
+        tab.minimize(b)
+        tab.moveFocus(toward: .left, wraps: false)
+        #expect(tab.focusedPaneID == a)
+        tab.focusAdjacentPane(step: 1)
+        #expect(tab.focusedPaneID == c)
+        tab.minimize(c)
+        tab.minimize(a)
+        #expect(tab.minimizedPaneIDs == [b, c])
+        tab.remove(a, autobalance: true)
+        #expect(tab.focusedPaneID == b)
+        #expect(tab.visibleLayout == .pane(b))
+        tab.remove(c, autobalance: true)
+        #expect(tab.minimizedPaneIDs.isEmpty)
+        #expect(tab.layout == .pane(b))
+    }
+
     // MARK: - Splitting
 
     @Test func splittingPutsTheNewPaneOnTheSideAskedFor() {
@@ -126,5 +168,95 @@ import Testing
         #expect(pair.neighbour(of: a, toward: .right, wraps: false) == b)
         #expect(pair.neighbour(of: a, toward: .left, wraps: false) == nil)
         #expect(pair.neighbour(of: a, toward: .left, wraps: true) == b)
+    }
+}
+
+// MARK: - Locations and regions
+
+@Suite struct PaneLocationTests {
+
+    private let a = UUID()
+    private let b = UUID()
+    private let c = UUID()
+    private let d = UUID()
+
+    private var quad: PaneLayout {
+        // a top leading, b top trailing, c bottom leading, d bottom trailing.
+        let row = PaneLayout.pane(a).splitting(a, with: b, on: .right, splitID: UUID())
+        let down = row.splitting(a, with: c, on: .bottom, splitID: UUID())
+        return down.splitting(b, with: d, on: .bottom, splitID: UUID())
+    }
+
+    private var pair: PaneLayout {
+        PaneLayout.pane(a).splitting(a, with: b, on: .right, splitID: UUID())
+    }
+
+    @Test func aPaneReportsItsCenterAndCorners() throws {
+        let geometry = quad.geometry(in: CGRect(x: 0, y: 0, width: 208, height: 208), gap: 8)
+        let aLocation = try #require(geometry.location(of: a))
+        #expect(aLocation.center == CGPoint(x: 50, y: 50))
+        #expect(aLocation.corners.topLeading)
+        #expect(!aLocation.corners.topTrailing)
+        #expect(!aLocation.corners.bottomLeading)
+
+        let dLocation = geometry.location(of: d)
+        #expect(dLocation?.center == CGPoint(x: 158, y: 158))
+        #expect(dLocation?.corners.bottomTrailing == true)
+        #expect(dLocation?.corners.bottomLeading == false)
+        #expect(dLocation?.corners.topTrailing == false)
+
+        let bLocation = geometry.location(of: b)
+        #expect(bLocation?.center == CGPoint(x: 158, y: 50))
+        #expect(bLocation?.corners.topTrailing == true)
+        #expect(bLocation?.corners.topLeading == false)
+    }
+
+    @Test func aGeometryBoundsAreEveryPaneFrameAndTheGaps() {
+        let geometry = pair.geometry(in: CGRect(x: 0, y: 0, width: 208, height: 100), gap: 8)
+        #expect(geometry.bounds == CGRect(x: 0, y: 0, width: 208, height: 100))
+        #expect(geometry.location(of: UUID()) == nil)
+    }
+}
+
+@Suite struct WorkspacePaneRegionTests {
+
+    @Test func aWorkspaceListsItsTopLeadingPanesFromNearestToFarthest() throws {
+        let suite = "WorkspaceKitTests.\(UUID())"
+        let storage = try #require(UserDefaults(suiteName: suite))
+        defer { storage.removePersistentDomain(forName: suite) }
+        let preferences = WorkspacePreferences(storage: storage)
+        preferences.$motion.set(.off)
+        let controller = WorkspaceController(preferences: preferences, storage: storage)
+        controller.splitPane(toward: .right)
+
+        let region = try #require(controller.workspace.topLeadingPanes().first)
+        #expect(region.region.frame.minX == 0)
+        #expect(region.region.frame.minY == 0)
+        #expect(region.region.frame.width == 0.5)
+    }
+}
+
+extension WorkspacePaneRegionTests {
+
+    @Test func theNearestTopLeadingPaneComesFirstAcrossTabs() throws {
+        let suite = "WorkspaceKitTests.\(UUID())"
+        let storage = try #require(UserDefaults(suiteName: suite))
+        defer { storage.removePersistentDomain(forName: suite) }
+        let preferences = WorkspacePreferences(storage: storage)
+        preferences.$motion.set(.off)
+        let controller = WorkspaceController(preferences: preferences, storage: storage)
+        let tabID = try #require(controller.selectedTab?.id)
+
+        controller.splitPane(toward: .right)
+        let first = try #require(controller.workspace.tabs.first { $0.id == tabID }?.orderedPanes.first?.id)
+        controller.splitPane(first, toward: .bottom)
+        let topLeft = try #require(controller.workspace.tabs.first { $0.id == tabID }?.layout.paneIDs.first)
+        controller.splitPane(topLeft, toward: .right)
+
+        let topLeading = controller.workspace.topLeadingPanes()
+        #expect(topLeading.count == 2)
+        #expect(topLeading.first?.region.frame.minX == 0)
+        #expect(topLeading.allSatisfy { $0.region.frame.minY == 0 })
+        #expect(topLeading[0].region.frame.minX < topLeading[1].region.frame.minX)
     }
 }

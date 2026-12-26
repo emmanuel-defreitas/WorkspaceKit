@@ -7,7 +7,7 @@
 
 import ActionKit
 import Boutique
-import CorporaUI
+import WorkspaceUI
 import WorkspaceCore
 import SwiftUI
 
@@ -20,10 +20,12 @@ import SwiftUI
 ///   `@ToggleAction` beside the setting it switches.
 /// - A split is disabled while a new pane wouldn't fit on that side.
 public struct PaneCommands: Commands {
-    /// Creates the workspace component from host inputs.
+    /// Builds the Panes menu and disables its items when the workspace route is hidden.
     public init(controller: WorkspaceController, preferences: WorkspacePreferences, showsWorkspace: Bool = true) { self.controller = controller; self.preferences = preferences; self.showsWorkspace = showsWorkspace }
 
+    /// The controller that receives commands for the active tab.
     public let controller: WorkspaceController
+    /// The settings edited by the Panes menu.
     public let preferences: WorkspacePreferences
     /// Where the window is. The commands act on the workspace, so they are off on routes
     /// that don't show it.

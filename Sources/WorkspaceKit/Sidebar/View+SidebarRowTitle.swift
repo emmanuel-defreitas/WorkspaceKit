@@ -35,13 +35,13 @@ struct SidebarRowTitleView: View {
                 .textFieldStyle(.plain)
                 .focused($isFocused)
                 .onSubmit { onCommit(draft) }
-                .onExitCommand(perform: onCancel)
+                .onExitCommand { if $isFocused.wrappedValue { isFocused = false } else { onCancel() } }
                 .onAppear {
                     draft = title
                     isFocused = true
                 }
                 .onChange(of: isFocused) { _, focused in
-                    if !focused { onCancel() }
+                    if !focused { onCommit(draft) }
                 }
         } else {
             Text(title)

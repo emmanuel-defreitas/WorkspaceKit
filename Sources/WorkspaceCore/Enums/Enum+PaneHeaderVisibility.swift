@@ -18,6 +18,7 @@ nonisolated public enum PaneHeaderVisibility: String, Codable, Sendable, CaseIte
 
     public var id: Self { self }
 
+    /// The label for this visibility mode in the Pane Headers picker.
     public var title: LocalizedStringKey {
         switch self {
         case .always: "Always"

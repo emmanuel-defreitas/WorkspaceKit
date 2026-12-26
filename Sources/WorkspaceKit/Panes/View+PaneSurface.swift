@@ -7,57 +7,55 @@
 
 import WorkspaceCore
 import SwiftUI
-import SwifterSwift
-import Specular
 
-/// The surface of one pane: a rounded sheet of shaded material.
+/// A rounded glass surface that clips the hosted document to its assigned pane.
 ///
-/// It's a material and not glass because glass darkens when its window leaves the front,
-/// and nothing turns that off. A material can be held in its active look.
-/// Its edge is a Specular rim, lit from the pointer, and a faint shadow lifts it off the well.
-///
-/// A pane without focus fades its content and takes a faint dark fill; the focused pane is
-/// clear. Nothing outlines it: focus shows only through that fade. Panes in a window that isn't in front fade
-/// a step further.
+/// Use a shared namespace for sibling surfaces. Focus determines
+/// the glass style over the document background. Overlay the header outside the content clip.
 public struct PaneSurfaceView<Content: View>: View {
-    /// Creates the workspace component from host inputs.
-    public init(isFocused: Bool, namespace: Namespace.ID, @ViewBuilder content: () -> Content) { self.isFocused = isFocused; self.namespace = namespace; self.content = content() }
+    /// Wraps a document in a focus-aware surface using the shared glass namespace.
+    public init(
+        isFocused: Bool,
+        contentOpacity: Double = 1,
+        namespace: Namespace.ID,
+        @ViewBuilder content: () -> Content
+    ) {
+        self.isFocused = isFocused
+        self.contentOpacity = contentOpacity
+        self.namespace = namespace
+        self.content = content()
+    }
 
+    /// Whether the surface belongs to the focused pane.
     public let isFocused: Bool
+    /// Dims only the document, never the surface, so a pane without focus fades without
+    /// becoming see-through.
+    public let contentOpacity: Double
+    /// The namespace shared by glass surfaces in one layout.
     public let namespace: Namespace.ID
     @ViewBuilder var content: Content
 
-    @Environment(WorkspacePreferences.self) private var preferences
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.appearsActive) private var appearsActive
     private let id = UUID()
-
-
-    private func paneSpecularColor(for colorScheme: ColorScheme) -> SpecularSurface {
-        if colorScheme == .dark {
-            return .init(lit: .init(.white, opacity: 0.03, x: -2, y: 2, blur: 2), dim: .init(.black, opacity: 0.2, x: 2, y: -2, blur: 2))
-        }
-        return .init(lit: .init(.white, opacity: 1, x: -3, y: 2, blur: 1), dim: .init(.black, opacity: 0.1, x: 3, y: -1, blur: 1))
-
-    }
-
 
     public var body: some View {
         let shape = PaneTheme.shape
 
         ZStack {
-
-            shape.fill(isFocused ? AnyShapeStyle(.bar) : AnyShapeStyle(.quinary))
+            shape.fill(Color(nsColor: .textBackgroundColor))
                 .glassEffect(
-                    isFocused ? .regular.interactive(false) : .identity.interactive(false),
+                    isFocused ? .clear.interactive(false) : .regular.interactive(false),
                     in: shape
                 )
                 .glassEffectTransition(.matchedGeometry)
                 .glassEffectUnion(id: id, namespace: namespace)
-            content
 
+            // A document's minimum size must not push the header or glass into a
+            // neighboring pane. Keep the header outside the document's clip.
+            content
+                .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+                .opacity(contentOpacity)
+                .clipShape(shape)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-
     }
 }

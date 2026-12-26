@@ -21,6 +21,7 @@ public final class WorkspaceController {
     @ObservationIgnored private let readCollection: () -> WorkspaceCollection
     @ObservationIgnored private let writeCollection: (WorkspaceCollection) -> Void
 
+    /// The current value supplied by the window’s collection store.
     public var collection: WorkspaceCollection { readCollection() }
 
     /// Uses a host-owned observable store directly, retaining Observation tracking. Writes happen synchronously in the layout transaction.
@@ -34,12 +35,30 @@ public final class WorkspaceController {
         self.writeCollection = write
     }
 
+    /// The preferences shared by controller actions and the view hierarchy.
     public let preferences: WorkspacePreferences
+
+    /// The host's named pane kinds. `nil` until a host registers one; intent methods
+    /// fall back to the workspace's default kind.
+    public weak var paneKindRegistry: PaneKindRegistry?
 
     /// The area the selected tab's panes are tiled in, reported by `PanesView`. It isn't
     /// saved: it only decides whether another pane fits, for ``canSplit(_:toward:)``.
     public var panesSize: CGSize = .zero
 
+    /// Convenience initializer with the default preferences, for a plugin-and-play workspace.
+    ///
+    /// Uses a default `WorkspacePreferences(storage: .standard)`, so its controls save to
+    /// the real defaults domain. Pass a suite when the host needs previews or tests isolated.
+    /// - Parameters:
+    ///   - storage: Where the workspaces are saved. Previews and tests pass their own suite,
+    ///     so they don't touch the real one.
+    public convenience init(storage: UserDefaults = .standard) {
+        self.init(preferences: WorkspacePreferences(storage: storage), storage: storage)
+    }
+
+    /// Connects the supplied preferences to a Boutique-backed collection in the given defaults suite.
+    ///
     /// - Parameters:
     ///   - preferences: Decides how changes animate and whether panes autobalance.
     ///   - storage: Where the workspaces are saved. Previews and tests pass their own suite,
@@ -56,8 +75,10 @@ public final class WorkspaceController {
     /// The workspace that's showing.
     public var workspace: Workspace { collection.selected }
 
+    /// All workspaces available to this controller.
     public var workspaces: [Workspace] { collection.workspaces }
 
+    /// The current workspace’s tabs in display order.
     public var tabs: [WorkspaceTab] { workspace.tabs }
 
     /// The tabs kept in the stacked badge at the start of the tab bar.
@@ -73,6 +94,7 @@ public final class WorkspaceController {
     /// The tabs of the tab bar.
     public var unpinnedTabs: [WorkspaceTab] { workspace.unpinnedTabs }
 
+    /// The active tab used for pane intents and layout.
     public var selectedTab: WorkspaceTab? { workspace.selectedTab }
 
     // MARK: - Writing

@@ -1,5 +1,5 @@
 {
-  "originHash" : "d1a971aafdf81c42ec7034aafecd96d620927ac134562269a684ee347d1fd69d",
+  "originHash" : "734d50d89e1e2f9846250202271e0f9de561c3da55cba6a6981f56ec38793365",
   "pins" : [
     {
       "identity" : "bodega",
@@ -20,12 +20,21 @@
       }
     },
     {
-      "identity" : "jiggicons-swift",
+      "identity" : "grid",
       "kind" : "remoteSourceControl",
-      "location" : "https://github.com/adrianabelarde/jiggicons-swift",
+      "location" : "https://github.com/exyte/Grid.git",
       "state" : {
-        "revision" : "2d528f089b96dafeed1f46efa0261543d838f869",
-        "version" : "0.3.0"
+        "revision" : "c4d1cabb0c7fcbd35f664c31ad23e7aa32bc3dd4",
+        "version" : "1.5.4"
+      }
+    },
+    {
+      "identity" : "inject",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/krzysztofzablocki/Inject",
+      "state" : {
+        "revision" : "f53380e986a8b056e37d7ce9ca68de610b8415ef",
+        "version" : "1.6.0"
       }
     },
     {
@@ -35,15 +44,6 @@
       "state" : {
         "revision" : "67bc0f61f6fbafbf7212b6fde2886a29c958daa2",
         "version" : "3.2.1"
-      }
-    },
-    {
-      "identity" : "specular",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/emmanuel-defreitas/specular",
-      "state" : {
-        "revision" : "82d01979d2bcf1f2f51a7e3abdcb7d80621368a8",
-        "version" : "0.4.0"
       }
     },
     {
@@ -60,8 +60,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/apple/swift-collections",
       "state" : {
-        "revision" : "1fafba0208bc3daf47ecd707fc41d2f40c4337e7",
-        "version" : "1.7.7"
+        "revision" : "c423e344e9d88520855da70b8e51c38624895e8b",
+        "version" : "1.7.8"
       }
     },
     {
@@ -83,6 +83,15 @@
       }
     },
     {
+      "identity" : "swiftui-introspect",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/siteline/SwiftUI-Introspect.git",
+      "state" : {
+        "revision" : "a2b5e92c15dbfe009b48df15cb830e868c723ed4",
+        "version" : "27.2.0"
+      }
+    },
+    {
       "identity" : "tabbarkit",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/emmanuel-defreitas/TabBarKit.git",
@@ -98,6 +107,24 @@
       "state" : {
         "revision" : "e4342ca47cef22c5bdfb7d67de4fca3b3e747891",
         "version" : "2.0.1"
+      }
+    },
+    {
+      "identity" : "windowreader",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/divadretlaw/WindowReader",
+      "state" : {
+        "revision" : "58ff2db81e17fd39d40c325dafd8b962c363ad5f",
+        "version" : "3.1.0"
+      }
+    },
+    {
+      "identity" : "windowscenereader",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/divadretlaw/WindowSceneReader.git",
+      "state" : {
+        "revision" : "35441047ff4134838a884a30d613cfbd6291a5fa",
+        "version" : "3.3.0"
       }
     }
   ],

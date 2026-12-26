@@ -17,7 +17,9 @@ import Foundation
 /// - ``selectedID`` always names a workspace.
 /// - A new workspace is named "Workspace", numbered from 2 while another holds that name.
 nonisolated public struct WorkspaceCollection: Equatable, Codable, Sendable {
+    /// Workspaces available to the window in display order.
     public private(set) var workspaces: [Workspace]
+    /// The workspace selected in this collection.
     public private(set) var selectedID: Workspace.ID
 
     /// What a first launch opens: one workspace with one tab holding one pane.
@@ -34,6 +36,7 @@ nonisolated public struct WorkspaceCollection: Equatable, Codable, Sendable {
         workspaces.first { $0.id == selectedID } ?? workspaces[0]
     }
 
+    /// Looks up a workspace’s position by its persistent identity.
     public func index(of workspaceID: Workspace.ID) -> Int? {
         workspaces.firstIndex { $0.id == workspaceID }
     }
@@ -67,6 +70,7 @@ nonisolated public struct WorkspaceCollection: Equatable, Codable, Sendable {
         return workspace.id
     }
 
+    /// Changes selection only if the workspace belongs to this collection.
     public mutating func select(_ workspaceID: Workspace.ID) {
         guard index(of: workspaceID) != nil else { return }
         selectedID = workspaceID
@@ -110,6 +114,31 @@ nonisolated public struct WorkspaceCollection: Equatable, Codable, Sendable {
             workspace.receiveTab(tab)
             workspace.closeTab(placeholder)
         }
+    }
+
+    // MARK: - Installing
+
+    /// Adds a workspace with this identity when it isn't here yet, seeds it, and
+    /// selects it. Named workspaces (`@Workspace`) call this during setup.
+    @discardableResult
+    public mutating func install(
+        id workspaceID: Workspace.ID,
+        name: String,
+        seed: (inout Workspace) -> Void = { _ in }
+    ) -> Bool {
+        guard index(of: workspaceID) == nil else { return false }
+        var workspace = Workspace.named(id: workspaceID, name: name)
+        seed(&workspace)
+        workspaces.append(workspace)
+        selectedID = workspaceID
+        return true
+    }
+
+    /// A workspace the collection hasn't met before, for a host that builds one by hand.
+    public mutating func receive(_ workspace: Workspace) {
+        guard index(of: workspace.id) == nil else { return }
+        workspaces.append(workspace)
+        selectedID = workspace.id
     }
 
     // MARK: - Naming
