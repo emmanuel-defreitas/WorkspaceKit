@@ -1,5 +1,5 @@
 {
-  "originHash" : "2be122a9317fc43780aa86786261345894cdc0076097906bb0efacd7bdf772ab",
+  "originHash" : "5b46d19087e2466b23980dd1287792efd6874dea20576a4caca2d669b7677e05",
   "pins" : [
     {
       "identity" : "bodega",
@@ -29,6 +29,15 @@
       }
     },
     {
+      "identity" : "inferno",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/twostraws/Inferno.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "a40c7a0bdec03aae1bd0b96c41d6a75451bafd2c"
+      }
+    },
+    {
       "identity" : "inject",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/krzysztofzablocki/Inject",
@@ -42,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Rspoon3/SFSymbols.git",
       "state" : {
-        "revision" : "67bc0f61f6fbafbf7212b6fde2886a29c958daa2",
-        "version" : "3.2.1"
+        "revision" : "35bfc5e2b234dcb7a2917767230871870ad5cdb9",
+        "version" : "3.3.0"
       }
     },
     {

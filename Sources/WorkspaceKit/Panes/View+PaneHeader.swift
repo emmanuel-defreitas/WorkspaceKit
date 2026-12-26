@@ -62,25 +62,29 @@ public struct PaneHeaderView: View {
                     .hidden()
                     .accessibilityHidden(true)
             }
-            title
-                .foregroundStyle(adaptsToContent ? AnyShapeStyle(contentForeground) : AnyShapeStyle(.primary))
-                .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
-                .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
-                .glassEffect(
-                    isPointerOnHeader || isDragging ?
-                        .clear.interactive() :
-                        .identity, in: .buttonBorder
-                )
-                .contentShape(.interaction, Rectangle())
-                .gesture(moveGesture, isEnabled: tab.canMovePanes)
-                .pointerStyle(pointerStyle)
-                .onHover { isHoveringTitle = $0 }
+            if showsControls {
+                title
+                    .foregroundStyle(adaptsToContent ? AnyShapeStyle(contentForeground) : AnyShapeStyle(.primary))
+                    .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
+                    .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
+                    .glassEffect(
+                        isPointerOnHeader || isDragging ?
+                            .clear.interactive() :
+                                .identity, in: .buttonBorder
+                    )
+                    .contentShape(.interaction, Rectangle())
+                    .gesture(moveGesture, isEnabled: tab.canMovePanes)
+                    .pointerStyle(pointerStyle)
+                    .onHover { isHoveringTitle = $0 }
+            }
             Spacer(minLength: 0)
             // Removed, not faded: the lights' glass renders in a system layer
             // that ignores a SwiftUI opacity of zero.
             if showsControls {
                 controls
-                    .transition(.move(edge: .trailing).combined(with: .opacity).animation(.interpolatingSpring))
+                    .transition(.move(edge: .trailing)
+                        .combined(with: .opacity)
+                        .animation(.interpolatingSpring))
             }
         }
         .animation(PaneTheme.hoverAnimation, value: showsControls)

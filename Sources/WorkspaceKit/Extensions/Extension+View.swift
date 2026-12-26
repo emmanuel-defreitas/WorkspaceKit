@@ -83,28 +83,54 @@ public extension View {
     /// ```swift
     /// WorkspaceView { pane in
     ///     ScrollView { Article(pane) }
-    ///         .paneScrollEdgeEffect()
+    ///         .scrollEdgeEffectStyle(.pane)
     /// }
     /// ```
-    func paneScrollEdgeEffect() -> some View { modifier(PaneScrollEdgeModifier()) }
+    func scrollEdgeEffectStyle(_ style: ScrollEdgeEffectStyle = .pane, isActive: Bool) -> some View {
+        modifier(PaneScrollEdgeModifier(isActive: isActive))
+    }
+
+    func scrollEdgeEffectStyle(_ style: ScrollEdgeEffectStyle = .pane) -> some View {
+        modifier(PaneScrollEdgeModifier())
+    }
+
+    func glassyBackdropEdge(
+        _ edges: Edge.Set = [.top],
+        height: CGFloat = 100,
+        tint: Color = Color(.controlBackgroundColor),
+        tintOpacity: Double = 0
+    ) -> some View {
+        modifier(
+            GlassyBackdropEdgeModifier(
+                edges: edges,
+                height: height,
+                tint: tint,
+                tintOpacity: tintOpacity
+            )
+        )
+    }
+
+    func glassyScrollEdge(
+        _ edges: Edge.Set = [.top, .bottom],
+        height: CGFloat = 100,
+        blurRadius: CGFloat = 12,
+        maxSampleCount: Int = 15,
+        tint: Color = .white,
+        tintOpacity: Double = 0.25
+    ) -> some View {
+        modifier(
+            GlassyScrollEdgeModifier(
+                edges: edges,
+                height: height,
+                blurRadius: blurRadius,
+                maxSampleCount: maxSampleCount,
+                tint: tint,
+                tintOpacity: tintOpacity
+            )
+        )
+    }
 }
 
-private struct PaneScrollEdgeModifier: ViewModifier {
-    @Environment(WorkspacePreferences.self) private var preferences: WorkspacePreferences?
-
-    func body(content: Content) -> some View {
-        content
-            .scrollEdgeEffectStyle(.soft, for: .top)
-            // The edge effect renders only under a bar with drawn content — plain
-            // safe-area padding, and a fully clear bar, are optimized away — so the
-            // header band goes in as an imperceptible bar. The interactive header
-            // floats above it as an overlay.
-            .safeAreaBar(edge: .top) {
-                if preferences?.headerVisibility == .always {
-                    Color.black.opacity(0.001)
-                        .frame(height: PaneTheme.headerHeight)
-                        .allowsHitTesting(false)
-                }
-            }
-    }
+public extension ScrollEdgeEffectStyle {
+    static var pane: Self { .soft }
 }
