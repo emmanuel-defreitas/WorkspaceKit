@@ -369,4 +369,3 @@ public extension WorkspaceController {
         updateCollection { $0.close(workspaceID) }
     }
 }
-
