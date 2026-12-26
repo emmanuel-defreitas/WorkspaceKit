@@ -20,6 +20,8 @@ Use these components in a custom workspace or on a standalone screen. Supply you
 - ``PaneWindowControlsSlot``
 - ``PaneControl``
 - ``PaneControlAction``
+- ``PaneControlActionHandler``
+- ``PaneControlPlacement``
 - ``PaneSplitOption``
 - ``PanePopover``
 - ``PanelControlButtonStyle``
@@ -49,6 +51,10 @@ Use these components in a custom workspace or on a standalone screen. Supply you
 - ``ChatEmptyView``
 - ``ChatComposerView``
 - ``ChatIcons``
+
+### Adaptive contrast
+
+- ``DynamicBackgroundSchemePreferenceKey``
 
 ### Appearance and dimensions
 

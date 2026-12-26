@@ -12,7 +12,7 @@ import SwiftUI
 /// Experimental: ``PanesView`` rendered through the exyte/Grid layout container instead of
 /// explicit frames. A proof of concept, not a replacement; ``PanesView`` stays the default.
 ///
-/// The tab's split tree is still measured by ``PaneLayout/geometry(in:gap:)``; the measured
+/// The tab's split tree is still measured by `PaneLayout.geometry(in:gap:)`; the measured
 /// frames are then projected onto a grid (see `PaneGridProjection`), so the grid is a second
 /// renderer of the same geometry, not a second layout engine. What the projection cannot
 /// express, this view keeps out of the grid:

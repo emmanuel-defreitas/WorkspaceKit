@@ -21,6 +21,8 @@ Click the yellow minus in a pane header or choose **Minimize Pane** from its con
 
 Use `controller.minimizePane(pane.id)` and `controller.showPane(pane.id, inTab: tab.id)` for custom controls. Each tab keeps at least one pane visible. Minimized panes still count toward the five-pane limit. Use `tab.visibleLayout` for the current tiles and `tab.layout` for the complete split tree.
 
+The floating bar shows each minimized pane's close and zoom lights beside its restore button, so a stashed pane can be dismissed or brought back zoomed without restoring it first. A pane that replaced its lights with `.paneControls` keeps its own in the bar; see <doc:PaneLights>.
+
 ## Overlay a title on a photo
 
 Apply `.paneTitle()` to the content inside the pane renderer. Let the photo extend beneath the header. The icon, title and description adapt to the pixels behind them as the content moves. On hover or drag, the title uses the glass surface's foreground style. The window controls keep their usual colors.
@@ -72,3 +74,13 @@ Clicking content focuses a pane. With focus follows pointer enabled, simply ente
 The default title guard temporarily disables movement of the containing window when a draggable title overlaps the title bar. An active drag retains the guard as the pointer leaves. An originally immovable window stays immovable. Apply `.paneDragPreventsWindowMovement(false)` to the workspace when a host already manages this interaction.
 
 For an edge-to-edge title bar, use `.ignoresSafeArea(.toolbar)` on ``WorkspaceView`` and a hidden-title-bar scene. Reserve `PaneTheme.headerHeight` above controls that the header would cover. For other safe areas use SwiftUI’s explicit `edges:` overload.
+
+```swift
+WindowGroup {
+    WorkspaceView { pane in content(for: pane) }
+        .ignoresSafeArea(.toolbar)
+}
+.windowStyle(.hiddenTitleBar)
+```
+
+The modifier measures the window for you and publishes the results through the environment: `\.titlebarHeight` is the height of the region the content extends into, and `\.trafficLightsTrailingX` is where the window controls end, so leading controls can clear them. Views can read `\.ignoresSafeArea` to notice they're rendering edge to edge.
