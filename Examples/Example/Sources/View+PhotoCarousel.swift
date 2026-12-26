@@ -16,6 +16,12 @@ struct PhotoCarousel: View {
     private static let detectionBandHeight: CGFloat = 72
 
     var body: some View {
+        // The photos stay full bleed under the pane header: the adaptive title reads
+        // the pixels behind it, so the carousel opts out of the header's top inset.
+        carousel.ignoresSafeArea(.container, edges: .top)
+    }
+
+    private var carousel: some View {
         GeometryReader { pane in
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {

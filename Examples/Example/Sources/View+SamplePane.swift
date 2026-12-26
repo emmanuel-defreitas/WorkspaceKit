@@ -16,7 +16,9 @@ struct SamplePane: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private var headerHeight: CGFloat {
-        preferences?.headerVisibility == .hidden ? 0 : PaneTheme.headerHeight
+        // Pinned headers publish their band as a safe-area bar, so content only
+        // compensates for the hover header, which floats without an inset.
+        preferences?.headerVisibility == .onHover ? PaneTheme.headerHeight : 0
     }
 
     var body: some View {
