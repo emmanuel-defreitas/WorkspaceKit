@@ -6,8 +6,8 @@
 //
 import SwiftUI
 
-/// Whether any ancestor view applied ``View/ignoringSafeAreaForPanes()`` (or plain
-/// `.ignoreSafeArea()`), so a child can lay itself out against the window's full
+/// Whether any ancestor view applied `.ignoresSafeArea(.toolbar)` (or plain
+/// `.ignoresSafeArea()`), so a child can lay itself out against the window's full
 /// bounds.
 extension EnvironmentValues {
     @Entry public var ignoresSafeArea: Bool = false
