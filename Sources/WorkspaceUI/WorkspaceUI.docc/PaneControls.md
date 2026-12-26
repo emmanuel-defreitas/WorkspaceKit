@@ -51,6 +51,54 @@ Give each option a unique label and each slot a unique title. They identify rows
 
 The options light appears when zoom is available or the unzoomed pane has split or arrangement options. A slots-only configuration needs zoom enabled. The close light requires both split and arrangement choices while unzoomed. To present the menu independently, use ``PanePopover`` with the same option arrays. It reads `\.canZoom` and `\.isZoomed`. Provide the split, resize and drag environment flags where your surrounding controls consume `\.canSplit`, `\.canResize` and `\.isDragging`.
 
+## Compose individual lights
+
+``PaneControl`` is one window-style light with an action of its own. Its role decides the color and glyph — `close`, `minimize`, `resize`, the app's `accent` color, or `none` for plain gray — and the action is either a closure or one of the pane's standard actions, performed through a ``PaneControlActionHandler`` installed in the environment:
+
+```swift
+HStack(spacing: PaneControlTheme.spacing) {
+    PaneControl(action: .minimize)
+    PaneControl(.accent, "Pin Pane") { pin() }
+    PaneControl(action: .close)
+}
+.panelControlGroup()
+.environment(\.paneControlActionHandler,
+             PaneControlActionHandler(id: pane.id) { action in
+                 perform(action, on: pane)
+             })
+```
+
+A light with a standard action dims where no handler is installed, and while the pane can't take the action — the environment's `\.canZoom`, `\.canMinimize` and `\.isZoomed` flags drive availability and the direction of a `resize` light's arrows. ``PaneControlPlacement`` tells a light where it's rendered; in the `minimizedBar` placement only the lights that close or zoom the pane are shown. Inside a workspace, hand the lights to the pane header with WorkspaceKit's `.paneControls` modifier instead of building the row yourself.
+
+## Adapt floating controls to the content behind them
+
+Controls that float over scrolling content can sample what's behind them instead of guessing. Wrap the scroll view with `autoSampleBackgroundScheme(detectionRect:sampleInterval:threshold:)`, and overlays inside the container read the sampled scheme from the environment:
+
+```swift
+ZStack(alignment: .bottom) {
+    ScrollView { gallery }
+    FloatingToolbar()
+}
+.autoSampleBackgroundScheme(threshold: 0.5)
+
+struct FloatingToolbar: View {
+    @Environment(\.dynamicBackgroundScheme) private var scheme
+
+    var body: some View {
+        controls.colorScheme(scheme)
+    }
+}
+```
+
+An ancestor that sits outside the container — a pane header, for example — can't read the injected environment; give it `onScrollBackgroundSchemeChange(perform:)` and it receives each newly sampled scheme through ``DynamicBackgroundSchemePreferenceKey``:
+
+```swift
+paneContent
+    .onScrollBackgroundSchemeChange { scheme in
+        headerScheme = scheme
+    }
+```
+
 ## Group traffic lights
 
 ```swift

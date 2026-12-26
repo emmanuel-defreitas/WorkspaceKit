@@ -1,0 +1,58 @@
+<svg width="1400" height="460" viewBox="0 0 1400 460" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="A pane header with custom lights, and the minimized bar keeping the close and zoom lights beside the restore button.">
+  <defs>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="14" flood-color="#000000" flood-opacity="0.5"/>
+    </filter>
+  </defs>
+  <style>
+    text { font-family: -apple-system, 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif; }
+  </style>
+
+  <!-- pane with header -->
+  <g filter="url(#soft)">
+    <rect x="80" y="50" width="1240" height="230" rx="14" fill="#262c35" stroke="#333b46"/>
+  </g>
+  <rect x="80" y="50" width="1240" height="56" rx="14" fill="#2b323d"/>
+  <rect x="80" y="84" width="1240" height="22" fill="#2b323d"/>
+  <line x1="80" y1="106" x2="1320" y2="106" stroke="#333b46"/>
+
+  <!-- header leading: icon + title -->
+  <rect x="108" y="66" width="24" height="24" rx="6" fill="#4c8dff"/>
+  <text x="146" y="84" font-size="17" font-weight="600" fill="#e3e9f2">Mission Journal</text>
+
+  <!-- custom lights, trailing -->
+  <g>
+    <circle cx="1188" cy="78" r="9" fill="#febc2e"/>
+    <rect x="1182.5" y="76.8" width="11" height="2.4" rx="1.2" fill="#8a6414"/>
+    <circle cx="1222" cy="78" r="9" fill="#4c8dff"/>
+    <path d="M1222 72.5v7m0 0l-3-3m3 3l3-3" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="1256" cy="78" r="9" fill="#ff5f57"/>
+    <path d="M1252.6 74.6l6.8 6.8m0-6.8l-6.8 6.8" stroke="#7e100c" stroke-width="2" stroke-linecap="round"/>
+  </g>
+
+  <!-- content lines -->
+  <rect x="108" y="134" width="980" height="12" rx="6" fill="#39424f"/>
+  <rect x="108" y="162" width="1120" height="12" rx="6" fill="#313945"/>
+  <rect x="108" y="190" width="860" height="12" rx="6" fill="#313945"/>
+  <rect x="108" y="218" width="1040" height="12" rx="6" fill="#313945"/>
+
+  <!-- labels -->
+  <text x="1130" y="36" font-size="15" fill="#93a0b2">Custom lights via .paneControls</text>
+  <path d="M1222 42v16" stroke="#5b6675" stroke-dasharray="3 3"/>
+
+  <!-- minimized bar below -->
+  <g filter="url(#soft)">
+    <rect x="430" y="340" width="540" height="62" rx="31" fill="#2b323d" stroke="#3d4654"/>
+  </g>
+  <circle cx="474" cy="371" r="14" fill="#4c8dff"/>
+  <text x="502" y="378" font-size="17" font-weight="600" fill="#e3e9f2">Mission Journal</text>
+  <g>
+    <circle cx="876" cy="371" r="9" fill="#4c8dff"/>
+    <path d="M876 365.5v7m0 0l-3-3m3 3l3-3" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="910" cy="371" r="9" fill="#ff5f57"/>
+    <path d="M906.6 367.6l6.8 6.8m0-6.8l-6.8 6.8" stroke="#7e100c" stroke-width="2" stroke-linecap="round"/>
+  </g>
+  <text x="430" y="434" font-size="15" fill="#93a0b2">While minimized, the lights that close or zoom the pane move beside its restore button</text>
+  <path d="M893 316v16" stroke="#5b6675" stroke-dasharray="3 3"/>
+  <text x="820" y="308" font-size="15" fill="#93a0b2">Kept lights</text>
+</svg>
