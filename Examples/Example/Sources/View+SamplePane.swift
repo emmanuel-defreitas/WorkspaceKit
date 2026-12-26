@@ -16,9 +16,7 @@ struct SamplePane: View {
     @Environment(\.colorScheme) private var colorScheme
 
     private var headerHeight: CGFloat {
-        // Pinned headers publish their band as a safe-area bar, so content only
-        // compensates for the hover header, which floats without an inset.
-        preferences?.headerVisibility == .onHover ? PaneTheme.headerHeight : 0
+        preferences?.headerVisibility == .hidden ? 0 : PaneTheme.headerHeight
     }
 
     var body: some View {
@@ -47,8 +45,7 @@ struct SamplePane: View {
                 get: { library.notes[pane.id] ?? FieldNotes.draft },
                 set: { library.notes[pane.id] = $0 }
             ))
-            .contentMargins(.top, headerHeight, for: .scrollContent)
-            .modifier(SampleScrollEdge(height: headerHeight))
+            .paneScrollEdgeEffect()
         case .images:
             PhotoCarousel(selection: Binding(
                 get: { library.selections[pane.id] ?? 0 },
@@ -56,7 +53,6 @@ struct SamplePane: View {
             ))
         case .web:
             MissionGuideView()
-                .modifier(SampleScrollEdge(height: headerHeight))
         }
     }
 }
@@ -108,17 +104,6 @@ private struct FieldNotes: View {
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.always)
-    }
-}
-
-private struct SampleScrollEdge: ViewModifier {
-    let height: CGFloat
-
-    func body(content: Content) -> some View {
-        // The kit's header lays a gradient-faded material over the content,
-        // so the content itself stays opaque and scrolls under the blur.
-        content
-            .scrollEdgeEffectStyle(.soft, for: .top)
     }
 }
 

@@ -59,23 +59,6 @@ public struct PaneCellView: View {
 
         PaneSurfaceView(isFocused: isFocused, contentOpacity: contentOpacity, namespace: namespace) {
             PaneContentView(pane: pane)
-                // Scroll views in the host's content blur their top edge under the
-                // floating header instead of a shader pass, which can't flatten the
-                // header's AppKit-backed drag guard.
-                .scrollEdgeEffectStyle(.soft, for: .top)
-                // The edge effect renders only under a bar with drawn content — a
-                // fully clear bar is optimized away — so a pinned header publishes
-                // its band as an imperceptible bar; the interactive header keeps
-                // floating above it as an overlay. Content that wants to stay full
-                // bleed under the header opts out with
-                // .ignoresSafeArea(.container, edges: .top).
-                .safeAreaBar(edge: .top) {
-                    if preferences.headerVisibility == .always {
-                        Color.black.opacity(0.001)
-                            .frame(height: PaneTheme.headerHeight)
-                            .allowsHitTesting(false)
-                    }
-                }
         }
         .overlayPreferenceValue(PaneControlsKey.self) { paneControls in
             // Kept while dragging, since the drag belongs to the header.
