@@ -21,7 +21,7 @@ import UIKit
 /// Sampling runs once after the first layout and is throttled while scrolling.
 /// Only the scroll content layer is captured — never the floating overlays above
 /// it — so an overlay's own appearance can't feed back into the measurement.
-public struct AutoSamplingScrollContainer<Content: View>: View {
+struct AutoSamplingScrollContainer<Content: View>: View {
     private let detectionRect: CGRect?
     private let sampleInterval: TimeInterval
     private let threshold: Double
@@ -46,7 +46,7 @@ public struct AutoSamplingScrollContainer<Content: View>: View {
     ///   - threshold: The relative luminance below which the background counts
     ///     as dark; defaults to `0.5`.
     ///   - content: The `ScrollView` and any floating overlays above it.
-    public init(
+    init(
         detectionRect: CGRect? = nil,
         sampleInterval: TimeInterval = 0.12,
         threshold: Double = 0.5,
@@ -58,7 +58,7 @@ public struct AutoSamplingScrollContainer<Content: View>: View {
         self.content = content()
     }
 
-    public var body: some View {
+    var body: some View {
         content
             .background(ScrollLayerProbe(
                 onTargetChange: { scrollTarget = $0 },
@@ -146,6 +146,27 @@ public extension View {
             sampleInterval: sampleInterval,
             threshold: threshold
         ) { self }
+    }
+
+    /// Adds an action to perform when an `AutoSamplingScrollContainer` inside
+    /// this view samples a new background scheme.
+    ///
+    /// Use this on an ancestor of the scroll content, such as a pane, that sits
+    /// outside the container and so can't read `\.dynamicBackgroundScheme`.
+    ///
+    /// ```swift
+    /// content
+    ///     .onScrollBackgroundSchemeChange { scheme in
+    ///         sampledScheme = scheme
+    ///     }
+    /// ```
+    ///
+    /// - Parameter action: Called with the latest sampled scheme, or `nil`
+    ///   when no container below has sampled yet.
+    func onScrollBackgroundSchemeChange(
+        perform action: @escaping (ColorScheme?) -> Void
+    ) -> some View {
+        onPreferenceChange(DynamicBackgroundSchemePreferenceKey.self, perform: action)
     }
 }
 

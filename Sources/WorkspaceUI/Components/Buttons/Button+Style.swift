@@ -141,8 +141,6 @@ public struct PanelControlButtonStyle<ControlShape: InsettableShape>: ButtonStyl
     let shape: ControlShape
     /// Stands in for the role's color while lit. `nil` takes the role's color.
     let fill: Color?
-    /// Reverses the `resize` role's arrows.
-    let isExpanded: Bool
     /// Stands in for the role's glyph. `nil` takes the role's glyph.
     let icon: Icon?
 
@@ -153,14 +151,12 @@ public struct PanelControlButtonStyle<ControlShape: InsettableShape>: ButtonStyl
         role: PaneControlButtonRole = .none,
         in shape: ControlShape,
         fill: Color?,
-        isExpanded: Bool = false,
         icon: Icon? = nil
     ) {
         self.highlight = highlight
         self.role = role
         self.shape = shape
         self.fill = fill
-        self.isExpanded = isExpanded
         self.icon = icon
     }
 
@@ -185,21 +181,21 @@ private struct PanelControlBody<ControlShape: InsettableShape>: View {
 
     var body: some View {
         ZStack {
-            style.shape.fill(foreground)
-            // The hairline inside the edge, as on the window's controls.
+            style.shape.fill(background)
+                // The hairline inside the edge, as on the window's controls.
             style.shape
                 .strokeBorder(PaneControlTheme.strokeColor, lineWidth: 0.5)
 
             if let glyph {
                 Image(systemName: glyph.name)
                     .font(.system(size: PaneControlTheme.glyphSize, weight: .black))
-                    .foregroundStyle(foreground.mix(with: .black, by: colorScheme == .dark ? 0.8 : 0.3))
+                    .foregroundStyle(foreground)
                     .opacity(showsGlyph ? 1 : 0)
             }
         }
         .frame(width: PaneControlTheme.side, height: PaneControlTheme.side)
         .glassEffect(.clear.interactive())
-        // A little room around the light, so it's easy to hit.
+            // A little room around the light, so it's easy to hit.
         .padding(PaneControlTheme.hitInset)
         .contentShape(.rect)
         .animation(PaneControlTheme.hoverAnimation, value: isLit)
@@ -207,37 +203,43 @@ private struct PanelControlBody<ControlShape: InsettableShape>: View {
         .onHover { isHovered = $0 }
     }
 
-    /// True while the pointer is on this light or on its group.
-    private var isPointerOn: Bool { isGroupHovered || isHovered }
+        /// True while the pointer is on this light or on its group.
+    private var isPointerOn: Bool {  isHovered }
 
-    /// True while the light wears its color instead of the resting gray.
+        /// True while the light wears its color instead of the resting gray.
     private var isLit: Bool {
         guard isEnabled else { return false }
         switch style.highlight {
-        case .always: return appearsActive || isPointerOn
-        case .onHover: return isPointerOn
+            case .always: return appearsActive || isPointerOn
+            case .onHover: return isPointerOn
         }
     }
 
     private var showsGlyph: Bool { isEnabled && isPointerOn }
 
-    private var glyph: Icon? { style.icon ?? style.role.icon(isExpanded: style.isExpanded) }
+    private var glyph: Icon? {
+        guard let icon = style.icon else { return style.role.icon }
+        return icon
+    }
 
     private var foreground: Color {
         guard isEnabled else { return Color(.systemGray) }
         guard isLit else { return PaneControlTheme.restingColor }
-        return style.fill ?? style.role.color.opacity(0.7)
+        if style.role == .accent { return .white }
+        return style.fill ?? .white
     }
 
     private var background: Color {
         guard isEnabled else { return Color(.systemGray) }
         guard isLit else { return PaneControlTheme.restingColor }
-        return Color(.windowBackgroundColor)
+        if style.role == .accent { return .accentColor }
+        return style.role.color
     }
 
     private var fill: Color {
         guard isEnabled else { return Color(.systemGray) }
         guard isLit else { return PaneControlTheme.restingColor }
+        if style.role == .accent { return .white }
         return style.fill ?? style.role.color
     }
 }

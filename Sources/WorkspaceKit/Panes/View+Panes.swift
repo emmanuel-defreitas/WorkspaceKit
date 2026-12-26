@@ -109,7 +109,11 @@ public struct PanesView: View {
                        value: preview?.target)
             .animation(controller.preferences.animation, value: drag?.paneID)
         }
-        .overlay(alignment: .bottom) { MinimizedPaneBar(tab: tab) }
+        // The panes' own controls reach the bar here, as a minimized pane has no header.
+        .overlayPreferenceValue(PaneControlsKey.self, alignment: .bottom) { controls in
+            MinimizedPaneBar(tab: tab, customControls: controls.byPane)
+        }
+        .transformPreference(PaneControlsKey.self) { $0 = PaneControlsContent() }
         .onChange(of: tab.visibleLayout) { droppedLayout = nil }
         .onChange(of: tab.zoomedPaneID) { old, new in
             raise(restoredFrom: old, to: new)
@@ -182,49 +186,5 @@ public struct PanesView: View {
             break
         }
         self.drag = nil
-    }
-}
-
-/// Floats above the pane content so scrolling and resizing never move the restore buttons.
-struct MinimizedPaneBar: View {
-    let tab: WorkspaceTab
-    @Environment(WorkspaceController.self) private var controller
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    var body: some View {
-        if !tab.minimizedPaneIDs.isEmpty {
-            HStack(spacing: PaneTheme.gap) {
-                ForEach(tab.panes.filter { tab.minimizedPaneIDs.contains($0.id) }) { pane in
-                    Button {
-                        controller.showPane(pane.id, inTab: tab.id)
-                    } label: {
-                        HStack(spacing: 10) {
-                            PaneIconView(icon: pane.displayIcon, side: 24)
-                                .foregroundStyle(Color.accentColor)
-                            Text(pane.title)
-                                .font(.headline)
-                                .lineLimit(1)
-                            Spacer(minLength: 0)
-                            Circle()
-                                .fill(Color.accentColor.opacity(0.45))
-                                .frame(width: 16, height: 16)
-                        }
-                        .padding(.horizontal, 16)
-                        .frame(maxWidth: .infinity, minHeight: 46)
-                        .contentShape(PaneTheme.shape)
-                    }
-                    .buttonStyle(.plain)
-                    .glassEffect(.regular.interactive(), in: PaneTheme.shape)
-                    .shadow(color: .black.opacity(0.12), radius: 6, y: 3)
-                    .pointerStyle(.link)
-                    .help("Restore \(pane.title)")
-                    .accessibilityLabel("Restore \(pane.title)")
-                    .accessibilityIdentifier("workspace.minimized.\(pane.id)")
-                }
-            }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 24)
-            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-        }
     }
 }

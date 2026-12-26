@@ -5,6 +5,7 @@
 //  Created by Emmanuel De Freitas on 11/29/26.
 //
 
+import ActionKit
 import AppKit
 import WorkspaceUI
 import WorkspaceCore
@@ -32,6 +33,9 @@ public struct PaneHeaderView: View {
     let showsControls: Bool
     /// Moves the entire row together while keeping the drag area fixed.
     let lowersHeader: Bool
+    /// The controls the pane's content supplied with `paneControls`, which stand in for
+    /// the standard lights. `nil` keeps the standard ones.
+    var customControls: AnyView? = nil
     /// The drag in progress, shared with ``PanesView``, which draws where it would land.
     @Binding var drag: PaneDrag?
     /// Called when a drag by this header ends, so ``PanesView`` can drop the pane.
@@ -46,6 +50,7 @@ public struct PaneHeaderView: View {
     @Environment(\.dynamicBackgroundScheme) private var backgroundScheme
     @Environment(\.ignoresSafeArea) private var ignoresSafeArea
     @Environment(WorkspacePreferences.self) private var preferences
+    @Environment(WorkspaceController.self) private var controller
     @Environment(\.paneDragPreventsWindowMovement) private var preventsWindowMovement
 
     public var body: some View {
@@ -53,7 +58,7 @@ public struct PaneHeaderView: View {
             if centersTitle {
                 // Balances the controls at the trailing end, so the title sits in the middle.
                 Spacer(minLength: 0)
-                PaneControlsView(pane: pane, tab: tab)
+                controls
                     .hidden()
                     .accessibilityHidden(true)
             }
@@ -74,7 +79,7 @@ public struct PaneHeaderView: View {
             // Removed, not faded: the lights' glass renders in a system layer
             // that ignores a SwiftUI opacity of zero.
             if showsControls {
-                PaneControlsView(pane: pane, tab: tab)
+                controls
                     .transition(.move(edge: .trailing).combined(with: .opacity).animation(.interpolatingSpring))
             }
         }
@@ -108,6 +113,37 @@ public struct PaneHeaderView: View {
         .accessibilityLabel(displayTitle)
         .accessibilityValue(pane.description ?? "")
         .environment(\.isDragging, isDragging)
+    }
+
+    /// The content's own controls when it supplied some, or the standard lights.
+    @ViewBuilder
+    private var controls: some View {
+        if let customControls {
+            customControls
+                .padding(PaneControlTheme.groupInsets)
+                .panelControlGroup()
+                .environment(\.canZoom, tab.canZoom)
+                .environment(\.isZoomed, tab.zoomedPaneID == pane.id)
+                .environment(\.canMinimize, tab.canMinimize)
+                .environment(\.paneControlActionHandler, PaneControlActionHandler(id: pane.id) { perform($0) })
+                .accessibilityElement(children: .contain)
+        } else {
+            PaneControlsView(pane: pane, tab: tab)
+        }
+    }
+
+    /// Performs a standard action for a custom control, with the standard lights' sounds.
+    private func perform(_ action: PaneControlAction) {
+        switch action {
+        case .close:
+            WorkspaceAction.closePane.sound.play()
+            controller.closePane(pane.id)
+        case .minimize:
+            controller.minimizePane(pane.id)
+        case .expand:
+            WorkspaceAction.zoomPane.sound.play()
+            controller.toggleZoom(pane.id)
+        }
     }
 
     private var displayTitle: String { paneTitle?.title ?? pane.title }

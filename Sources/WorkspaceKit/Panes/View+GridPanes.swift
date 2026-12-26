@@ -84,7 +84,11 @@ public struct GridPanesView: View {
                        value: preview?.target)
             .animation(controller.preferences.animation, value: drag?.paneID)
         }
-        .overlay(alignment: .bottom) { MinimizedPaneBar(tab: tab) }
+        // The panes' own controls reach the bar here, as a minimized pane has no header.
+        .overlayPreferenceValue(PaneControlsKey.self, alignment: .bottom) { controls in
+            MinimizedPaneBar(tab: tab, customControls: controls.byPane)
+        }
+        .transformPreference(PaneControlsKey.self) { $0 = PaneControlsContent() }
         .onChange(of: tab.visibleLayout) { droppedLayout = nil }
         // The controller measures against this to decide whether another pane fits.
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size in

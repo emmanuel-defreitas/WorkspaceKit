@@ -15,10 +15,9 @@ extension PanelControlButtonStyle where ControlShape == Circle {
     public init(
         _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
-        isExpanded: Bool = false,
         icon: Icon? = nil
     ) {
-        self.init(highlight, role: role, in: Circle(), fill: nil, isExpanded: isExpanded, icon: icon)
+        self.init(highlight, role: role, in: Circle(), fill: nil, icon: icon)
     }
 
     /// A round light in a fill of its own, such as `.blue.gradient`.
@@ -26,10 +25,9 @@ extension PanelControlButtonStyle where ControlShape == Circle {
         _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
         fill: Color,
-        isExpanded: Bool = false,
         icon: Icon? = nil
     ) {
-        self.init(highlight, role: role, in: Circle(), fill: fill, isExpanded: isExpanded, icon: icon)
+        self.init(highlight, role: role, in: Circle(), fill: fill, icon: icon)
     }
 }
 
@@ -42,10 +40,9 @@ extension PanelControlButtonStyle {
         _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
         in shape: ControlShape,
-        isExpanded: Bool = false,
         icon: Icon? = nil
     ) {
-        self.init(highlight, role: role, in: shape, fill: nil, isExpanded: isExpanded, icon: icon)
+        self.init(highlight, role: role, in: shape, fill: nil, icon: icon)
     }
 
     /// A light of a given shape in a fill of its own.
@@ -54,11 +51,10 @@ extension PanelControlButtonStyle {
         role: PaneControlButtonRole = .none,
         in shape: ControlShape,
         fill: Color,
-        isExpanded: Bool = false,
         icon: Icon? = nil
     ) {
         // Pass as `Color?` so this forwards to the designated init rather than itself.
-        self.init(highlight, role: role, in: shape, fill: fill as Color?, isExpanded: isExpanded, icon: icon)
+        self.init(highlight, role: role, in: shape, fill: fill as Color?, icon: icon)
     }
 }
 
@@ -67,32 +63,31 @@ extension PanelControlButtonStyle {
 extension ButtonStyle where Self == PanelControlButtonStyle<Circle> {
 
     /// A round traffic light in its role's color: gray for `none`, red with an X for
-    /// `close`, green with arrows for `resize`. The arrows reverse while `isExpanded`.
+    /// `close`, green with arrows for `resize`. The arrows reverse for `.resize(true)`.
     ///
     /// ```swift
     /// Button("Close Pane") { close() }
     ///     .buttonStyle(.trafficLight(role: .close))
     /// Button("Zoom Pane") { zoom() }
-    ///     .buttonStyle(.trafficLight(.onHover, role: .resize, isExpanded: isZoomed))
+    ///     .buttonStyle(.trafficLight(.onHover, role: .resize(isZoomed)))
     /// ```
     public static func trafficLight(
         _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
-        isExpanded: Bool = false,
         icon: Icon? = nil
     ) -> Self {
-        PanelControlButtonStyle(highlight, role: role, isExpanded: isExpanded, icon: icon)
+        PanelControlButtonStyle(highlight, role: role, icon: icon)
     }
+
 
     /// A round traffic light in a fill of its own, such as `.blue.gradient`.
     public static func trafficLight(
         _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
         fill: Color,
-        isExpanded: Bool = false,
         icon: Icon? = nil
     ) -> Self {
-        PanelControlButtonStyle(highlight, role: role, fill: fill, isExpanded: isExpanded, icon: icon)
+        PanelControlButtonStyle(highlight, role: role, fill: fill, icon: icon)
     }
 }
 
@@ -103,10 +98,9 @@ extension ButtonStyle {
         _ highlight: PaneControlHighlight = .always,
         role: PaneControlButtonRole = .none,
         in shape: ControlShape,
-        isExpanded: Bool = false,
         icon: Icon? = nil
     ) -> Self where Self == PanelControlButtonStyle<ControlShape> {
-        PanelControlButtonStyle(highlight, role: role, in: shape, isExpanded: isExpanded, icon: icon)
+        PanelControlButtonStyle(highlight, role: role, in: shape, icon: icon)
     }
 
     /// A traffic light of a given shape in a fill of its own.
@@ -115,9 +109,8 @@ extension ButtonStyle {
         role: PaneControlButtonRole = .none,
         in shape: ControlShape,
         fill: Color,
-        isExpanded: Bool = false,
         icon: Icon? = nil
     ) -> Self where Self == PanelControlButtonStyle<ControlShape> {
-        PanelControlButtonStyle(highlight, role: role, in: shape, fill: fill, isExpanded: isExpanded, icon: icon)
+        PanelControlButtonStyle(highlight, role: role, in: shape, fill: fill, icon: icon)
     }
 }

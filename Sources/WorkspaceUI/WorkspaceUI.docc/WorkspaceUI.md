@@ -18,6 +18,8 @@ Use these components in a custom workspace or on a standalone screen. Supply you
 
 - ``PaneWindowControls``
 - ``PaneWindowControlsSlot``
+- ``PaneControl``
+- ``PaneControlAction``
 - ``PaneSplitOption``
 - ``PanePopover``
 - ``PanelControlButtonStyle``

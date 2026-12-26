@@ -37,6 +37,8 @@ public struct PaneCellView: View {
     /// The background scheme sampled by the pane's content, used by the header's title color.
     /// `nil` while no sampler in the content has reported; the system scheme stands in then.
     @State private var sampledScheme: ColorScheme?
+    /// The title the pane's content supplied with `paneTitle`, if any.
+    @State private var paneTitle: PaneTitle?
     @Environment(\.colorScheme) private var colorScheme
 
     private var isFocused: Bool { tab.focusedPaneID == pane.id }
@@ -58,13 +60,13 @@ public struct PaneCellView: View {
         PaneSurfaceView(isFocused: isFocused, contentOpacity: contentOpacity, namespace: namespace) {
             PaneContentView(pane: pane)
         }
-        .overlayPreferenceValue(PaneTitleKey.self) { paneTitle in
+        .overlayPreferenceValue(PaneControlsKey.self) { paneControls in
             // Kept while dragging, since the drag belongs to the header.
             ZStack(alignment: .top) {
                 if showHeaders {
                     headerBackdrop
                         .transition(.opacity)
-                    header(paneTitle)
+                    header(paneTitle, controls: paneControls.view)
                         .transition(
                             reduceMotion
                                 ? .opacity
@@ -79,7 +81,14 @@ public struct PaneCellView: View {
             .clipped()
             .frame(minHeight: 0, maxHeight: .infinity, alignment: .top)
         }
+        // The title is equatable, so it's kept in state; the controls are a view, so the
+        // overlay above reads them straight from the preference.
+        .onPreferenceChange(PaneTitleKey.self) { paneTitle = $0 }
         .transformPreference(PaneTitleKey.self) { $0 = nil }
+        // Filed under the pane's ID on the way up, so the minimized bar can show them too.
+        .transformPreference(PaneControlsKey.self) { content in
+            content = PaneControlsContent(byPane: content.view.map { [pane.id: $0] } ?? [:])
+        }
         .onPreferenceChange(DynamicBackgroundSchemePreferenceKey.self) { scheme in
             sampledScheme = scheme
         }
@@ -113,7 +122,7 @@ public struct PaneCellView: View {
         return PaneTheme.contentOpacity(isFocused: false, windowIsActive: appearsActive)
     }
 
-    private func header(_ paneTitle: PaneTitle?) -> some View {
+    private func header(_ paneTitle: PaneTitle?, controls: AnyView?) -> some View {
         PaneHeaderView(
             pane: pane,
             paneTitle: paneTitle,
@@ -121,6 +130,7 @@ public struct PaneCellView: View {
             isTopLeading: isTopLeading,
             showsControls: isFocused || isDragging || isHovered,
             lowersHeader: preferences.headerVisibility == .always && isHovered && !reduceMotion,
+            customControls: controls,
             drag: $drag,
             onDragEnded: onDragEnded
         )

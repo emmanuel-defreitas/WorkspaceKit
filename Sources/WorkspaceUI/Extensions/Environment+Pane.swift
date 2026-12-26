@@ -25,6 +25,18 @@ extension EnvironmentValues {
     @Entry
     public var canZoom: Bool = false
 
+        /// Whether the current pane can be minimized.
+    @Entry
+    public var canMinimize: Bool = false
+
+        /// Performs a ``PaneControlAction`` for the current pane. `nil` outside a pane's header.
+    @Entry
+    public var paneControlActionHandler: PaneControlActionHandler? = nil
+
+        /// Where the current pane's controls are shown: its header, or the minimized bar.
+    @Entry
+    public var paneControlPlacement: PaneControlPlacement = .header
+
         /// Whether the enclosing interaction is currently dragging.
     @Entry
     public var isDragging: Bool = false

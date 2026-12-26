@@ -21,7 +21,7 @@ struct SamplePane: View {
 
     var body: some View {
         content
-            .onPreferenceChange(DynamicBackgroundSchemePreferenceKey.self) { scheme in
+            .onScrollBackgroundSchemeChange { scheme in
                 sampledScheme = scheme
             }
             .paneTitle("\(pane.title) - current bg scheme = '\((sampledScheme ?? colorScheme) == .dark ? "dark" : "light")'")
@@ -135,7 +135,10 @@ private struct MissionGuideView: View {
                 // Sample the band the pane header floats over; the width is
                 // clamped to the viewport at sampling time.
                 .autoSampleBackgroundScheme(detectionRect: CGRect(
-                    x: 0, y: 0, width: .greatestFiniteMagnitude, height: PaneTheme.headerHeight * 1.5
+                    x: 0,
+                    y: 0,
+                    width: .greatestFiniteMagnitude,
+                    height: PaneTheme.headerHeight * 1.5
                 ))
         } else {
             ContentUnavailableView("Mission guide unavailable", systemImage: "globe")

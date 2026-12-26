@@ -121,7 +121,7 @@ public struct PaneWindowControls: View {
                 schedulePopover(!showsPopover)
             }
         }
-        .buttonStyle(.trafficLight(.onHover, role: .resize, isExpanded: isZoomed))
+        .buttonStyle(.trafficLight(.onHover, role: .resize(isZoomed)))
             // Stays lit while its popover is open, as the pointer is in there.
         .linkPointer()
         .onHover { setZoomHovered($0) }
@@ -261,7 +261,7 @@ public struct PaneSplitOption: Identifiable {
         HStack(spacing: PaneControlTheme.spacing) {
             Button("Close") {}.buttonStyle(.trafficLight(role: .close))
             Button("Minimize") {}.buttonStyle(.trafficLight(role: .minimize))
-            Button("Zoom") {}.buttonStyle(.trafficLight(role: .resize))
+            Button("Zoom") {}.buttonStyle(.trafficLight(role: .resize()))
             Button("Plain") {}.buttonStyle(.trafficLight())
         }
         .panelControlGroup()

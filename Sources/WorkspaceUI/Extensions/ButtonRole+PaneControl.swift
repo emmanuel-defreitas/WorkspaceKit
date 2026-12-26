@@ -14,20 +14,24 @@ import SwiftUI
 /// - `close` is red with an X.
 /// - `minimize` is yellow with a dash.
 /// - `resize` is green with arrows that point outward, or inward while the pane is expanded.
-public enum PaneControlButtonRole: Sendable {
+public enum PaneControlButtonRole: Sendable, Equatable {
     /// An unassigned control with no standard window action.
     case none
+    /// A close control with the standard close glyph.
+    case accent
     /// A close control with the standard close glyph.
     case close
     /// A minimize control with the standard minimize glyph.
     case minimize
     /// A resize control that can indicate expansion or restoration.
-    case resize
+    /// `Bool` to pass the state of the pane.
+    case resize(Bool = false)
 
     /// The color the light wears while it's lit, as the window's own controls do.
     public var color: Color {
         switch self {
         case .none: PaneControlTheme.restingColor
+        case .accent: .accentColor
         case .close: .init(.systemRed)
         case .minimize: .init(.yellow)
         case .resize: .init(.systemGreen)
@@ -36,12 +40,13 @@ public enum PaneControlButtonRole: Sendable {
 
     /// The glyph the light shows while hovered. `resize` reverses its arrows while the pane
     /// is expanded, to say it would shrink back.
-    public func icon(isExpanded: Bool = false) -> Icon? {
+    public var icon: Icon? {
         switch self {
         case .none: nil
+        case .accent: nil
         case .close: .symbol(.xmark)
         case .minimize: .symbol(.minus)
-        case .resize: .symbol(isExpanded ? .arrowDownRightAndArrowUpLeft : .arrowUpLeftAndArrowDownRight)
+        case .resize(let isExpanded): .symbol(isExpanded ? .arrowDownRightAndArrowUpLeft : .arrowUpLeftAndArrowDownRight)
         }
     }
 }

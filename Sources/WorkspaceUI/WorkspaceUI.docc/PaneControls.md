@@ -59,7 +59,7 @@ HStack {
         .buttonStyle(.trafficLight(.onHover, role: .close))
         .help("Close pane")
     Button("Restore", action: restore)
-        .buttonStyle(.trafficLight(.onHover, role: .resize, isExpanded: true))
+        .buttonStyle(.trafficLight(.onHover, role: .resize(true)))
         .help("Restore layout")
 }
 .panelControlGroup()

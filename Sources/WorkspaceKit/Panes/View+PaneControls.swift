@@ -18,8 +18,10 @@ import SwiftUI
 /// - A split is dimmed while a new pane wouldn't fit on that side: the tab is at its limit,
 ///   or a pane would end up too small (``WorkspaceController/canSplit(_:toward:)``).
 /// - The red light closes the pane.
+/// - In the minimized bar, only the green and red lights show, without the popover.
 struct PaneControlsView: View {
     @Environment(\.workspaceIcons) private var icons
+    @Environment(\.paneControlPlacement) private var placement
 
     let pane: Pane
     let tab: WorkspaceTab
@@ -28,6 +30,22 @@ struct PaneControlsView: View {
     private var isZoomed: Bool { tab.zoomedPaneID == pane.id }
 
     var body: some View {
+        if placement == .minimizedBar {
+            // A parked pane has nothing to split or arrange, so the lights are plain ones.
+            // The bar's action handler performs them.
+            HStack(spacing: PaneControlTheme.spacing) {
+                PaneControl(action: .expand)
+                PaneControl(action: .close)
+            }
+            .padding(PaneControlTheme.groupInsets)
+            .panelControlGroup()
+            .accessibilityElement(children: .contain)
+        } else {
+            headerControls
+        }
+    }
+
+    private var headerControls: some View {
         PaneWindowControls(
             isZoomed: isZoomed,
             canZoom: tab.canZoom,
