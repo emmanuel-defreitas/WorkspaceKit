@@ -48,3 +48,40 @@ extension View {
         modifier(WindowChromeModifier())
     }
 }
+
+#if os(macOS)
+import AppKit
+
+public struct PlatformBackdropBlur: NSViewRepresentable {
+    public var material: NSVisualEffectView.Material = .underPageBackground
+
+    public init() { }
+
+    public func makeNSView(context: Context) -> NSVisualEffectView {
+        let view = NSVisualEffectView()
+        view.material = material
+        view.blendingMode = .withinWindow
+        view.state = .active
+        return view
+    }
+
+    public func updateNSView(_ nsView: NSVisualEffectView, context: Context) {
+        nsView.material = material
+    }
+}
+
+#elseif os(iOS)
+import UIKit
+
+public struct PlatformBackdropBlur: UIViewRepresentable {
+    var style: UIBlurEffect.Style = .systemUltraThinMaterial
+
+   public func makeUIView(context: Context) -> UIVisualEffectView {
+        UIVisualEffectView(effect: UIBlurEffect(style: style))
+    }
+
+   public func updateUIView(_ uiView: UIVisualEffectView, context: Context) {
+        uiView.effect = UIBlurEffect(style: style)
+    }
+}
+#endif

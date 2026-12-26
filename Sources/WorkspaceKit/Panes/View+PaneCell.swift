@@ -64,8 +64,8 @@ public struct PaneCellView: View {
             // Kept while dragging, since the drag belongs to the header.
             ZStack(alignment: .top) {
                 if showHeaders {
-                    headerBackdrop
-                        .transition(.opacity)
+//                    headerBackdrop
+//                        .transition(.opacity)
                     header(paneTitle, controls: paneControls.view)
                         .transition(
                             reduceMotion
@@ -140,18 +140,27 @@ public struct PaneCellView: View {
     /// The material strip under the header: a blur over the content that fades out with a
     /// linear gradient, instead of a solid bar.
     private var headerBackdrop: some View {
+
         Rectangle()
-            .fill(.thinMaterial)
+            .fill(.regularMaterial)
+            .mask {
+                LinearGradient(colors: [.primary, .primary.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom)
+            }
+            .compositingGroup()
+            
+
+       // Rectangle()
+         //   .fill(.thickMaterial.blendMode(.color).quaternary)
             // Render the material's dark variant over dark content, so the
             // strip never reads as a light band on top of a dark pane.
-            .environment(\.colorScheme, sampledScheme ?? colorScheme)
-            .mask {
-                LinearGradient(stops: [
-                    .init(color: .black.opacity(1), location: 0),
-                    .init(color: .black.opacity(0.4), location: 0.6),
-                    .init(color: .clear, location: 1),
-                ], startPoint: .top, endPoint: .bottom)
-            }
+            //.environment(\.colorScheme, sampledScheme ?? colorScheme)
+//            .mask {
+//                LinearGradient(stops: [
+//                    .init(color: .black.opacity(1), location: 0),
+//                    .init(color: .black.opacity(0.4), location: 0.6),
+//                    .init(color: .clear, location: 1),
+//                ], startPoint: .top, endPoint: .bottom)
+//            }
             .frame(height: PaneTheme.headerHeight * 1.1)
             .clipShape(floatingHeaderShape)
             .allowsHitTesting(false)

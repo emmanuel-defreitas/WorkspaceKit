@@ -9,6 +9,7 @@ import WorkspaceUI
 import SFSymbols
 
 /// Workspace icon names, drawn as SF Symbols.
+@available(macOS 11.0, *)
 nonisolated public extension Icon {
     /// The `.plus` symbol used for add.
     static let add = Icon.symbol(.plus)
@@ -58,8 +59,15 @@ nonisolated public extension Icon {
     static let previousPane = Icon.symbol(.arrowLeftSquare)
     /// The `.wandAndSparkles` symbol used for animation style.
     static let animationStyle = Icon.symbol(.wandAndSparkles)
-    /// The `.macwindow` symbol used for pane headers.
-    static let paneHeaders = Icon.symbol(.macwindow)
+    /// The window symbol used for pane headers: `.interfaceWindow` on OS 27 and later,
+    /// and its earlier name `.macwindow` before that.
+    static let paneHeaders: Icon = {
+        if #available(macOS 27.0, iOS 27.0, *) {
+            Icon.symbol(.interfaceWindow)
+        } else {
+            Icon.symbol(.macwindow)
+        }
+    }()
     /// The `.circleLefthalfFilled` symbol used for fade inactive panes.
     static let fadeInactivePanes = Icon.symbol(.circleLefthalfFilled)
     /// The `.equalCircle` symbol used for autobalance splits.
@@ -90,8 +98,15 @@ nonisolated public extension Icon {
     static let newWorkspace = Icon.symbol(.rectangleStackBadgePlus)
     /// The `.arrowshapeTurnUpRight` symbol used for move to workspace.
     static let moveToWorkspace = Icon.symbol(.arrowshapeTurnUpRight)
-    /// The `.macwindowOnRectangle` symbol used for workspace tabs.
-    static let workspaceTabs = Icon.symbol(.macwindowOnRectangle)
+    /// The window-on-rectangle symbol used for workspace tabs: `.interfaceWindowOnRectangle`
+    /// on OS 27 and later, and its earlier name `.macwindowOnRectangle` before that.
+    static let workspaceTabs: Icon = {
+        if #available(macOS 27.0, iOS 27.0, *) {
+            Icon.symbol(.interfaceWindowOnRectangle)
+        } else {
+            Icon.symbol(.macwindowOnRectangle)
+        }
+    }()
     /// The `.sidebarLeading` symbol used for sidebar toggle.
     static let sidebarToggle = Icon.symbol(.sidebarLeading)
     /// The SF Symbol name for system controls such as menus.

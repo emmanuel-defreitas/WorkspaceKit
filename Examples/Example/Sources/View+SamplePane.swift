@@ -24,7 +24,7 @@ struct SamplePane: View {
             .onScrollBackgroundSchemeChange { scheme in
                 sampledScheme = scheme
             }
-            .paneTitle("\(pane.title) - current bg scheme = '\((sampledScheme ?? colorScheme) == .dark ? "dark" : "light")'")
+            .paneTitle(pane.title)
     }
 
     @ViewBuilder
@@ -40,13 +40,13 @@ struct SamplePane: View {
             .padding()
             .padding(.top, headerHeight)
             .accessibilityLabel("Scratchpad")
+            .scrollEdgeEffectStyle(.pane, isActive: library.collection.selected.selectedTab?.focusedPaneID == pane.id)
         case .document:
             FieldNotes(text: Binding(
                 get: { library.notes[pane.id] ?? FieldNotes.draft },
                 set: { library.notes[pane.id] = $0 }
             ))
-            .contentMargins(.top, headerHeight, for: .scrollContent)
-            .modifier(SampleScrollEdge(height: headerHeight))
+            .scrollEdgeEffectStyle(.pane, isActive: library.collection.selected.selectedTab?.focusedPaneID == pane.id)
         case .images:
             PhotoCarousel(selection: Binding(
                 get: { library.selections[pane.id] ?? 0 },
@@ -54,7 +54,7 @@ struct SamplePane: View {
             ))
         case .web:
             MissionGuideView()
-                .modifier(SampleScrollEdge(height: headerHeight))
+                    .scrollEdgeEffectStyle(.pane)
         }
     }
 }
@@ -106,17 +106,6 @@ private struct FieldNotes: View {
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.always)
-    }
-}
-
-private struct SampleScrollEdge: ViewModifier {
-    let height: CGFloat
-
-    func body(content: Content) -> some View {
-        // The kit's header lays a gradient-faded material over the content,
-        // so the content itself stays opaque and scrolls under the blur.
-        content
-            .scrollEdgeEffectStyle(.soft, for: .top)
     }
 }
 
