@@ -5,6 +5,7 @@
 //  Created by Emmanuel De Freitas on 12/25/26.
 //
 
+import AppKit
 import Boutique
 import WorkspaceCore
 import WorkspaceUI
@@ -56,6 +57,10 @@ public struct DemoView: View {
                 .help("Switch Appearance")
             }
         }
-        .preferredColorScheme(selectedMode)
+        // Set on the app, since `preferredColorScheme(nil)` keeps the last explicit choice:
+        // going from Light back to System in dark mode left every document white.
+        .onChange(of: selectedMode, initial: true) { _, mode in
+            NSApp.appearance = mode.flatMap { NSAppearance(named: $0 == .dark ? .darkAqua : .aqua) }
+        }
     }
 }

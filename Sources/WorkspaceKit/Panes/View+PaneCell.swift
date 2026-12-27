@@ -34,12 +34,15 @@ public struct PaneCellView: View {
     @Environment(\.appearsActive) private var appearsActive
     //@Environment(\.toolbarHeight) private var toolbarHeight
     @State private var isHovered = false
-    /// The background scheme sampled by the pane's content, used by the header's title color.
-    /// `nil` while no sampler in the content has reported; the system scheme stands in then.
-    @State private var sampledScheme: ColorScheme?
+    /// The scheme read from the content right behind the header. `nil` before the first
+    /// reading; the system scheme stands in then.
+    @State private var contentScheme: ColorScheme?
     /// The title the pane's content supplied with `paneTitle`, if any.
     @State private var paneTitle: PaneTitle?
     @Environment(\.colorScheme) private var colorScheme
+
+    /// What the whole header wears: its blur, its title and its controls.
+    private var headerScheme: ColorScheme { contentScheme ?? colorScheme }
 
     private var isFocused: Bool { tab.focusedPaneID == pane.id }
     private var isDragging: Bool { drag?.paneID == pane.id }
@@ -59,13 +62,21 @@ public struct PaneCellView: View {
 
         PaneSurfaceView(isFocused: isFocused, contentOpacity: contentOpacity, namespace: namespace) {
             PaneContentView(pane: pane)
+                .environment(\.dynamicBackgroundScheme, headerScheme)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background {
+                    PaneHeaderSchemeReader(bandHeight: PaneTheme.headerHeight, isHeaderShown: showHeaders) { scheme in
+                        withAnimation(PaneTheme.headerSchemeAnimation) { contentScheme = scheme }
+                    }
+                    .accessibilityHidden(true)
+                }
         }
         .overlayPreferenceValue(PaneControlsKey.self) { paneControls in
             // Kept while dragging, since the drag belongs to the header.
             ZStack(alignment: .top) {
                 if showHeaders {
-//                    headerBackdrop
-//                        .transition(.opacity)
+                    headerBackdrop
+                        .transition(.opacity)
                     header(paneTitle, controls: paneControls.view)
                         .transition(
                             reduceMotion
@@ -88,9 +99,6 @@ public struct PaneCellView: View {
         // Filed under the pane's ID on the way up, so the minimized bar can show them too.
         .transformPreference(PaneControlsKey.self) { content in
             content = PaneControlsContent(byPane: content.view.map { [pane.id: $0] } ?? [:])
-        }
-        .onPreferenceChange(DynamicBackgroundSchemePreferenceKey.self) { scheme in
-            sampledScheme = scheme
         }
         .background(isDragging ? PaneTheme.liftBackground : Color.clear, in: PaneTheme.shape)
         .shadow(
@@ -134,37 +142,19 @@ public struct PaneCellView: View {
             drag: $drag,
             onDragEnded: onDragEnded
         )
-        .environment(\.dynamicBackgroundScheme, sampledScheme ?? colorScheme)
+        .environment(\.dynamicBackgroundScheme, headerScheme)
+        .environment(\.colorScheme, headerScheme)
     }
 
-    /// The material strip under the header: a blur over the content that fades out with a
-    /// linear gradient, instead of a solid bar.
+    /// The blur under the header, dark over dark content and light over light content,
+    /// whatever the app's own appearance is.
     private var headerBackdrop: some View {
-
-        Rectangle()
-            .fill(.regularMaterial)
-            .mask {
-                LinearGradient(colors: [.primary, .primary.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom)
-            }
-            .compositingGroup()
-            
-
-       // Rectangle()
-         //   .fill(.thickMaterial.blendMode(.color).quaternary)
-            // Render the material's dark variant over dark content, so the
-            // strip never reads as a light band on top of a dark pane.
-            //.environment(\.colorScheme, sampledScheme ?? colorScheme)
-//            .mask {
-//                LinearGradient(stops: [
-//                    .init(color: .black.opacity(1), location: 0),
-//                    .init(color: .black.opacity(0.4), location: 0.6),
-//                    .init(color: .clear, location: 1),
-//                ], startPoint: .top, endPoint: .bottom)
-//            }
-            .frame(height: PaneTheme.headerHeight * 1.1)
+        PaneHeaderBackdrop(scheme: headerScheme)
+            // A new view for each scheme, so one look fades into the other.
+            .id(headerScheme)
+            .transition(.opacity)
+            .frame(height: PaneTheme.headerBackdropHeight)
             .clipShape(floatingHeaderShape)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 
     /// A floating header rounds its top corners with the pane and keeps its bottom ones square.

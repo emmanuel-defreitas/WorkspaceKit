@@ -10,10 +10,6 @@ struct SamplePane: View {
     let pane: Pane
 
     @Environment(WorkspacePreferences.self) private var preferences: WorkspacePreferences?
-    /// The latest value sampled by an `AutoSamplingScrollContainer` in this pane's
-    /// content; panes without a sampler fall back to the system scheme.
-    @State private var sampledScheme: ColorScheme?
-    @Environment(\.colorScheme) private var colorScheme
 
     private var headerHeight: CGFloat {
         preferences?.headerVisibility == .hidden ? 0 : PaneTheme.headerHeight
@@ -21,9 +17,6 @@ struct SamplePane: View {
 
     var body: some View {
         content
-            .onScrollBackgroundSchemeChange { scheme in
-                sampledScheme = scheme
-            }
             .paneTitle(pane.title)
     }
 
@@ -40,13 +33,12 @@ struct SamplePane: View {
             .padding()
             .padding(.top, headerHeight)
             .accessibilityLabel("Scratchpad")
-            .scrollEdgeEffectStyle(.pane, isActive: library.collection.selected.selectedTab?.focusedPaneID == pane.id)
         case .document:
             FieldNotes(text: Binding(
                 get: { library.notes[pane.id] ?? FieldNotes.draft },
                 set: { library.notes[pane.id] = $0 }
             ))
-            .scrollEdgeEffectStyle(.pane, isActive: library.collection.selected.selectedTab?.focusedPaneID == pane.id)
+            .scrollEdgeEffectStyle(.pane)
         case .images:
             PhotoCarousel(selection: Binding(
                 get: { library.selections[pane.id] ?? 0 },
@@ -54,7 +46,6 @@ struct SamplePane: View {
             ))
         case .web:
             MissionGuideView()
-                    .scrollEdgeEffectStyle(.pane)
         }
     }
 }
@@ -121,14 +112,6 @@ private struct MissionGuideView: View {
     var body: some View {
         if let url = Bundle.main.url(forResource: "mission", withExtension: "html") {
             WebView(url: url)
-                // Sample the band the pane header floats over; the width is
-                // clamped to the viewport at sampling time.
-                .autoSampleBackgroundScheme(detectionRect: CGRect(
-                    x: 0,
-                    y: 0,
-                    width: .greatestFiniteMagnitude,
-                    height: PaneTheme.headerHeight * 1.5
-                ))
         } else {
             ContentUnavailableView("Mission guide unavailable", systemImage: "globe")
         }

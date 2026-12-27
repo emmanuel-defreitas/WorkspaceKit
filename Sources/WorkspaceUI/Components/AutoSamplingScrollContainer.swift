@@ -44,12 +44,12 @@ struct AutoSamplingScrollContainer<Content: View>: View {
     ///   - sampleInterval: The minimum time between samples while scrolling;
     ///     defaults to `0.12` seconds.
     ///   - threshold: The relative luminance below which the background counts
-    ///     as dark; defaults to `0.5`.
+    ///     as dark; defaults to the point where white and black text read equally well.
     ///   - content: The `ScrollView` and any floating overlays above it.
     init(
         detectionRect: CGRect? = nil,
         sampleInterval: TimeInterval = 0.12,
-        threshold: Double = 0.5,
+        threshold: Double = BackgroundContrast.crossover,
         @ViewBuilder content: () -> Content
     ) {
         self.detectionRect = detectionRect
@@ -114,7 +114,8 @@ struct AutoSamplingScrollContainer<Content: View>: View {
         let region = (detectionRect ?? viewport).intersection(viewport)
         guard !region.isEmpty else { return }
         Task {
-            guard let scheme = await sampler.scheme(of: region, in: scrollTarget, threshold: threshold),
+            guard let scheme = await sampler.scheme(
+                of: region, in: scrollTarget, threshold: threshold, keeping: activeScheme),
                   scheme != activeScheme else { return }
             withAnimation(.easeInOut(duration: 0.2)) {
                 activeScheme = scheme
@@ -139,7 +140,7 @@ public extension View {
     func autoSampleBackgroundScheme(
         detectionRect: CGRect? = nil,
         sampleInterval: TimeInterval = 0.12,
-        threshold: Double = 0.5
+        threshold: Double = BackgroundContrast.crossover
     ) -> some View {
         AutoSamplingScrollContainer(
             detectionRect: detectionRect,
