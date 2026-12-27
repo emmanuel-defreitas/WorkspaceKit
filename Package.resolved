@@ -1,5 +1,5 @@
 {
-  "originHash" : "7aded7ecf48853d7dcd580f149305ef142bbe70a79539268d26bf76a9734db71",
+  "originHash" : "ee6bf22f247c635886c12caeabb1bd89e798f008c064fd160ee6b1d18a076132",
   "pins" : [
     {
       "identity" : "bodega",
@@ -51,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Rspoon3/SFSymbols.git",
       "state" : {
-        "revision" : "67bc0f61f6fbafbf7212b6fde2886a29c958daa2",
-        "version" : "3.2.1"
+        "revision" : "35bfc5e2b234dcb7a2917767230871870ad5cdb9",
+        "version" : "3.3.0"
       }
     },
     {

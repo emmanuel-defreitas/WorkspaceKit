@@ -19,6 +19,14 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Select newest Xcode
+        # The package tracks current-OS APIs (macOS 26+, SF Symbols 27), and
+        # SFSymbols 3.3 only compiles with an SDK that clamps its macOS 11
+        # deployment floor; the runner's default Xcode is one release behind.
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          echo "Selected $XCODE"
+          sudo xcode-select -s "$XCODE"
       - name: Show Swift version
         run: swift --version
       - name: Validate manifest

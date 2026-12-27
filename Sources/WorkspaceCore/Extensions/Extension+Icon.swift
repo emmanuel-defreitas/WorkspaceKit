@@ -65,7 +65,9 @@ nonisolated public extension Icon {
         if #available(macOS 27.0, iOS 27.0, *) {
             Icon.symbol(.interfaceWindow)
         } else {
-            Icon.symbol(.macwindow)
+            // By name: the catalog's `.macwindow` member is deprecated in
+            // favor of the OS 27 name, which these releases don't have.
+            Icon.symbol(named: "macwindow")
         }
     }()
     /// The `.circleLefthalfFilled` symbol used for fade inactive panes.
@@ -104,7 +106,9 @@ nonisolated public extension Icon {
         if #available(macOS 27.0, iOS 27.0, *) {
             Icon.symbol(.interfaceWindowOnRectangle)
         } else {
-            Icon.symbol(.macwindowOnRectangle)
+            // By name: the catalog's `.macwindowOnRectangle` member is
+            // deprecated in favor of the OS 27 name.
+            Icon.symbol(named: "macwindow.on.rectangle")
         }
     }()
     /// The `.sidebarLeading` symbol used for sidebar toggle.
