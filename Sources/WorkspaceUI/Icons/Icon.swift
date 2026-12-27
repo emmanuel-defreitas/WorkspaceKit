@@ -33,6 +33,12 @@ public nonisolated struct Icon: Hashable, Sendable {
         Icon(name: symbol.title)
     }
 
+    /// An SF Symbol by its system name, for one whose typed constant is deprecated but which
+    /// earlier systems still need.
+    package static func symbol(named name: String) -> Icon {
+        Icon(name: name)
+    }
+
     private init(name: String) {
         self.name = name
     }

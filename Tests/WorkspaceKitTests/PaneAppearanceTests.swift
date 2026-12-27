@@ -53,7 +53,7 @@ private struct SurfaceFixture: View {
 
     var body: some View {
         if reference {
-            ReferenceSurface(isFocused: focused, namespace: namespace) { Text("Pane content") }
+            ReferenceSurface(isFocused: focused) { Text("Pane content") }
         } else {
             PaneSurfaceView(isFocused: focused, namespace: namespace) { Text("Pane content") }
         }
@@ -63,22 +63,15 @@ private struct SurfaceFixture: View {
 /// Reference styling without the pane's content sizing or clipping logic.
 private struct ReferenceSurface<Content: View>: View {
     let isFocused: Bool
-    let namespace: Namespace.ID
     @ViewBuilder var content: Content
-    private let id = UUID()
 
     var body: some View {
         let shape = PaneTheme.shape
         ZStack {
             shape.fill(Color(nsColor: .textBackgroundColor))
-                .glassEffect(
-                    isFocused ? .clear.interactive(false) : .regular.interactive(false),
-                    in: shape
-                )
-                .glassEffectTransition(.matchedGeometry)
-                .glassEffectUnion(id: id, namespace: namespace)
             content
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .glassEffect(isFocused ? .clear : .identity, in: shape)
     }
 }

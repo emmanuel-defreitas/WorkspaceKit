@@ -60,12 +60,12 @@ nonisolated public extension Icon {
     /// The `.wandAndSparkles` symbol used for animation style.
     static let animationStyle = Icon.symbol(.wandAndSparkles)
     /// The window symbol used for pane headers: `.interfaceWindow` on OS 27 and later,
-    /// and its earlier name `.macwindow` before that.
+    /// and its earlier name `macwindow` before that.
     static let paneHeaders: Icon = {
         if #available(macOS 27.0, iOS 27.0, *) {
             Icon.symbol(.interfaceWindow)
         } else {
-            Icon.symbol(.macwindow)
+            Icon.symbol(named: "macwindow")
         }
     }()
     /// The `.circleLefthalfFilled` symbol used for fade inactive panes.
@@ -99,12 +99,12 @@ nonisolated public extension Icon {
     /// The `.arrowshapeTurnUpRight` symbol used for move to workspace.
     static let moveToWorkspace = Icon.symbol(.arrowshapeTurnUpRight)
     /// The window-on-rectangle symbol used for workspace tabs: `.interfaceWindowOnRectangle`
-    /// on OS 27 and later, and its earlier name `.macwindowOnRectangle` before that.
+    /// on OS 27 and later, and its earlier name `macwindow.on.rectangle` before that.
     static let workspaceTabs: Icon = {
         if #available(macOS 27.0, iOS 27.0, *) {
             Icon.symbol(.interfaceWindowOnRectangle)
         } else {
-            Icon.symbol(.macwindowOnRectangle)
+            Icon.symbol(named: "macwindow.on.rectangle")
         }
     }()
     /// The `.sidebarLeading` symbol used for sidebar toggle.
