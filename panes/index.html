@@ -1,0 +1,906 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="An interactive CSS mock of WorkspaceKit's panes: drag headers to split or swap, zoom, minimize, and watch the scroll edge effect — no Swift required.">
+  <title>Pane Playground · WorkspaceKit</title>
+  <style>
+    /* ---------------------------------------------------------------------
+       Theme constants, mirrored from the Swift sources:
+       PaneTheme (Theme+Panes.swift) and PaneControlTheme (Theme+PaneControls.swift).
+       --------------------------------------------------------------------- */
+    :root {
+      --gap: 8px;                 /* PaneTheme.gap */
+      --radius: 12px;             /* PaneTheme.cornerRadius */
+      --header-h: 44px;           /* PaneTheme.headerHeight */
+      --icon-side: 16px;          /* PaneTheme.iconSide */
+      --title-gap: 8px;           /* PaneTheme.headerTitleSpacing */
+      --light-side: 11px;         /* PaneControlTheme.side */
+      --light-gap: 5px;           /* PaneControlTheme.spacing */
+      --hover-ease: cubic-bezier(0, 0, .58, 1);   /* .easeOut */
+      --hover-dur: .15s;          /* PaneTheme.hoverAnimation */
+      --drop-dur: .18s;           /* PaneTheme.dropAnimation */
+      --drop-ease: cubic-bezier(.2, .9, .3, 1.05); /* ~.snappy */
+      --accent: #0a82ff;
+      --red: #ff5f57; --yellow: #febc2e; --green: #28c840;
+
+      --page-bg: #171615; --page-fg: #faf9f6; --page-dim: #bdbab6;
+      --page-line: #ffffff18;
+      --surface: rgba(34, 34, 36, .62);          /* PaneTheme.surfaceDark + glass */
+      --surface-opaque: #222224;
+      --pane-fg: #f2f1ef;
+      --pane-dim: #ffffff99;
+      --inactive-fill: rgba(0, 0, 0, .15);       /* PaneTheme.inactiveFill dark */
+      --pane-shadow: 0 1px 1px rgba(0,0,0,.2);   /* PaneTheme.shadow dark */
+      --group-fill: rgba(255, 255, 255, .08);    /* PaneControlTheme.groupFill */
+      --light-rest: rgba(190, 190, 190, .35);    /* PaneControlTheme.restingColor */
+      --light-stroke: rgba(0, 0, 0, .18);        /* PaneControlTheme.strokeColor */
+      --glass-pill: rgba(90, 90, 94, .55);
+      --wallpaper:
+        radial-gradient(1200px 700px at 12% -10%, #2d3561cc, transparent 60%),
+        radial-gradient(900px 600px at 88% 8%, #563a63b0, transparent 65%),
+        radial-gradient(1100px 800px at 50% 115%, #1c4443c9, transparent 60%),
+        #101018;
+    }
+    html[data-theme="light"] {
+      --page-bg: #f3f1ee; --page-fg: #1c1b1a; --page-dim: #6e6a66;
+      --page-line: #00000016;
+      --surface: rgba(247, 247, 247, .72);       /* PaneTheme.surfaceLight + glass */
+      --surface-opaque: #f7f7f7;
+      --pane-fg: #1d1c1b;
+      --pane-dim: #00000080;
+      --inactive-fill: rgba(0, 0, 0, .05);
+      --pane-shadow: 0 1px 1px rgba(0,0,0,.05);
+      --group-fill: rgba(0, 0, 0, .08);
+      --light-rest: rgba(120, 120, 120, .35);
+      --glass-pill: rgba(255, 255, 255, .6);
+      --wallpaper:
+        radial-gradient(1200px 700px at 12% -10%, #b9c6f3d9, transparent 60%),
+        radial-gradient(900px 600px at 88% 8%, #ecc9e3cc, transparent 65%),
+        radial-gradient(1100px 800px at 50% 115%, #bfe3dcd9, transparent 60%),
+        #dfe3ec;
+    }
+
+    * { box-sizing: border-box }
+    body { margin: 0; background: var(--page-bg); color: var(--page-fg);
+           font: 14px/1.45 system-ui, sans-serif;
+           display: flex; flex-direction: column; height: 100vh; height: 100dvh;
+           transition: background var(--hover-dur) var(--hover-ease) }
+
+    /* ------------------------------- page chrome ------------------------ */
+    header.page, footer.page, nav, h1 { display: flex; align-items: center; gap: 18px }
+    header.page, footer.page { justify-content: space-between; padding: 0 22px; flex: none }
+    header.page { min-height: 58px; border-bottom: 1px solid var(--page-line) }
+    h1 { gap: 10px; font-size: 17px; letter-spacing: -.4px; margin: 0 }
+    h1::before { content: ""; width: 26px; height: 26px; border-radius: 7px;
+      background:
+        linear-gradient(135deg, #ffffff30, #ffffff08),
+        linear-gradient(90deg, var(--accent) 48%, #ffffff30 48%, #ffffff30 52%, #5ac8fa 52%);
+      box-shadow: inset 0 0 0 1px #ffffff2e }
+    a { color: inherit; text-decoration: none }
+    a:hover, a:focus-visible { text-decoration: underline; text-underline-offset: 4px }
+    nav { font-size: 13px; color: var(--page-dim) }
+    footer.page { min-height: 42px; color: var(--page-dim); font-size: 12px; flex-wrap: wrap; gap: 6px }
+    button.chrome { font: inherit; color: inherit; background: none;
+      border: 1px solid var(--page-line); border-radius: 7px; padding: 6px 11px; cursor: pointer }
+    button.chrome:hover { border-color: currentColor }
+
+    /* ------------------------------- the desktop ------------------------ */
+    #desktop { flex: 1; min-height: 0; display: flex; padding: clamp(8px, 2.5vmin, 26px);
+      background: var(--wallpaper); background-attachment: fixed }
+    #workspace { position: relative; flex: 1; min-width: 0; display: flex }
+    #tree { flex: 1; min-width: 0; display: flex }
+
+    /* ------------------------------- splits & dividers ------------------ */
+    .split { display: flex; flex: 1; min-width: 0; min-height: 0 }
+    .split.col { flex-direction: column }
+    .split > * { min-width: 0; min-height: 0 }
+    .divider { flex: none; position: relative; z-index: 3 }
+    .split.row > .divider { width: var(--gap); cursor: col-resize }
+    .split.col > .divider { height: var(--gap); cursor: row-resize }
+    /* dividerHitThickness 10 > gap 8: the hit area reaches 1px past each side */
+    .divider::before { content: ""; position: absolute; inset: 0 }
+    .split.row > .divider::before { inset: 0 -1px }
+    .split.col > .divider::before { inset: -1px 0 }
+    /* dividerHighlight: accent at half strength while hovered or dragged */
+    .divider::after { content: ""; position: absolute; border-radius: 2px;
+      background: var(--accent); opacity: 0;
+      transition: opacity var(--hover-dur) var(--hover-ease) }
+    .split.row > .divider::after { inset: 10% 2.5px }
+    .split.col > .divider::after { inset: 2.5px 10% }
+    .divider:hover::after, .divider.active::after { opacity: .5 }
+
+    /* ------------------------------- a pane ----------------------------- */
+    .pane { position: relative; flex: 1; display: flex; flex-direction: column;
+      border-radius: var(--radius); background: var(--surface);
+      -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+      box-shadow: var(--pane-shadow); overflow: hidden; color: var(--pane-fg);
+      outline: 1px solid #ffffff12; outline-offset: -1px }
+    /* PaneTheme.inactiveFill over panes without focus, content dimmed to .7 */
+    .pane::after { content: ""; position: absolute; inset: 0; border-radius: inherit;
+      background: var(--inactive-fill); opacity: 1; pointer-events: none; z-index: 4;
+      transition: opacity var(--hover-dur) var(--hover-ease) }
+    .pane.focused::after { opacity: 0 }
+    .pane .content { transition: opacity var(--hover-dur) var(--hover-ease); opacity: .7 }
+    .pane.focused .content { opacity: 1 }
+    .pane.dragging-source { opacity: .45 }
+
+    /* ------------------------------- pane header ------------------------ */
+    .pane-header { position: relative; z-index: 5; flex: none; height: var(--header-h);
+      display: flex; align-items: center; gap: var(--title-gap); padding: 0 7px }
+    .pane.bleed .pane-header { position: absolute; top: 0; left: 0; right: 0 }
+    .title-pill { display: flex; align-items: center; gap: var(--title-gap);
+      min-width: 0; padding: 4px 10px; border-radius: 9px; cursor: grab;
+      -webkit-user-select: none; user-select: none; touch-action: none;
+      transition: background var(--hover-dur) var(--hover-ease),
+                  box-shadow var(--hover-dur) var(--hover-ease) }
+    /* The title sits on glass while the pointer is on it */
+    .title-pill:hover, .title-pill.lifted { background: var(--glass-pill);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      box-shadow: inset 0 0 0 1px #ffffff22, 0 1px 4px #00000026 }
+    .title-pill.lifted { cursor: grabbing }
+    .pane-icon { flex: none; width: var(--icon-side); height: var(--icon-side);
+      color: var(--pane-dim) }
+    .title-pill:hover .pane-icon { color: inherit }
+    .pane-icon svg { display: block; width: 100%; height: 100% }
+    .titles { min-width: 0; display: flex; flex-direction: column; line-height: 1.2 }
+    .titles .t { font-weight: 600; font-size: 13px; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis }
+    .titles .d { font-size: 11px; color: var(--pane-dim); white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis }
+    /* Adaptive header contrast: white over dark content, black over light
+       (dynamicBackgroundScheme). The photo pane samples dark. */
+    .pane[data-scheme="dark"] .pane-header { color: #fff }
+    .pane[data-scheme="dark"] .titles .d,
+    .pane[data-scheme="dark"] .pane-icon { color: #ffffffb3 }
+
+    /* ------------------------------- the lights ------------------------- */
+    .lights { margin-left: auto; flex: none; display: flex; gap: var(--light-gap);
+      padding: 4px 6px; border-radius: 999px;  /* groupInsets 4/6 */
+      transition: background var(--hover-dur) var(--hover-ease),
+                  opacity var(--hover-dur) var(--hover-ease),
+                  transform var(--hover-dur) var(--hover-ease) }
+    .lights:hover { background: var(--group-fill) }
+    /* showsControls: hidden until the pane is focused, slides in from trailing */
+    .pane:not(.focused) .lights { opacity: 0; transform: translateX(8px); pointer-events: none }
+    .light { position: relative; width: var(--light-side); height: var(--light-side);
+      border-radius: 50%; border: none; padding: 0; cursor: pointer;
+      background: var(--light-rest);
+      box-shadow: inset 0 0 0 .5px var(--light-stroke);
+      transition: background var(--hover-dur) var(--hover-ease) }
+    .light { margin: -2px; border-width: 2px; border-style: solid; border-color: transparent;
+      background-clip: padding-box; width: calc(var(--light-side) + 4px);
+      height: calc(var(--light-side) + 4px) }  /* hitInset 2 */
+    .lights:hover .light.close    { background-color: var(--red) }
+    .lights:hover .light.minimize { background-color: var(--yellow) }
+    .lights:hover .light.zoom     { background-color: var(--green) }
+    .light:disabled { background-color: rgba(120,120,120,.25); cursor: default }
+    .light svg { position: absolute; inset: 0; margin: auto; width: 7px; height: 7px;
+      color: rgba(0, 0, 0, .55);   /* glyphColor */
+      opacity: 0; transition: opacity var(--hover-dur) var(--hover-ease) }
+    .lights:hover .light:not(:disabled) svg { opacity: 1 }
+
+    /* ------------------------------- pane content ----------------------- */
+    .content { flex: 1; min-height: 0; position: relative; padding: 2px 16px 14px;
+      overflow: hidden; font-size: 13px }
+    .content.scroll { overflow-y: auto; scrollbar-width: thin }
+    /* Full-bleed content reaches under the header (ignoresSafeArea) */
+    .pane.bleed .content { padding: 0 }
+    .content h3 { margin: 10px 0 6px; font-size: 14px }
+    .content p { margin: 0 0 10px; color: color-mix(in srgb, var(--pane-fg) 86%, transparent) }
+
+    /* Scroll edge effect (.pane → .soft): the scroll content fades and blurs
+       as it passes beneath the pinned header band. Opt-in per pane. */
+    .edge-effect { position: absolute; top: 0; left: 0; right: 0; height: 72px;
+      pointer-events: none; z-index: 4; opacity: 0;
+      transition: opacity .25s var(--hover-ease) }
+    .edge-effect .blur { position: absolute; inset: 0;
+      -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px);
+      -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 38px, transparent 100%);
+      mask-image: linear-gradient(to bottom, #000 0, #000 38px, transparent 100%) }
+    .edge-effect .tint { position: absolute; inset: 0;
+      background: linear-gradient(to bottom,
+        color-mix(in srgb, var(--surface-opaque) 72%, transparent) 0,
+        color-mix(in srgb, var(--surface-opaque) 38%, transparent) 46%,
+        transparent 100%) }
+    .pane.scrolled .edge-effect { opacity: 1 }
+
+    /* Article pane: full-bleed scroll under the header */
+    .pane.bleed .content.article { padding: calc(var(--header-h) + 2px) 18px 16px }
+
+    /* Photo pane: the Earthrise-ish scene, dark whatever the theme */
+    .photo { position: absolute; inset: 0; overflow: hidden; background:
+      radial-gradient(130% 90% at 50% 118%, #4a4a52 0%, #26262c 34%, transparent 60%),
+      radial-gradient(60% 60% at 72% 34%, #3d5a80 0%, #2b3a55 34%, transparent 66%),
+      linear-gradient(#05060c, #0b0d18) }
+    .photo .earth { position: absolute; width: 34%; aspect-ratio: 1; border-radius: 50%;
+      left: 56%; top: 18%; background:
+      radial-gradient(circle at 36% 32%, #cfe8ff 0%, #7db6e8 24%, #2f6aa8 52%, #17365e 78%, #0a1c36 100%);
+      box-shadow: 0 0 34px #6fb3ff55, inset -14px -10px 32px #021026cc }
+    .photo .stars { position: absolute; inset: 0; background-image:
+      radial-gradient(1px 1px at 12% 22%, #fff, transparent 2px),
+      radial-gradient(1px 1px at 32% 12%, #ffffffcc, transparent 2px),
+      radial-gradient(1.5px 1.5px at 44% 40%, #fff, transparent 2px),
+      radial-gradient(1px 1px at 68% 8%, #ffffffaa, transparent 2px),
+      radial-gradient(1px 1px at 84% 52%, #fff, transparent 2px),
+      radial-gradient(1.5px 1.5px at 22% 56%, #ffffffbb, transparent 2px),
+      radial-gradient(1px 1px at 92% 26%, #fff, transparent 2px),
+      radial-gradient(1px 1px at 6% 76%, #ffffff99, transparent 2px) }
+    .photo .ground { position: absolute; left: -6%; right: -6%; bottom: -4%; height: 42%;
+      border-radius: 48% 52% 0 0 / 90% 70% 0 0; background:
+      linear-gradient(#55555e, #2a2a30 58%, #19191e);
+      box-shadow: inset 0 10px 24px #00000088 }
+    .photo .caption { position: absolute; left: 14px; bottom: 10px; color: #ffffff8c;
+      font-size: 11px; letter-spacing: .2px }
+
+    /* Telemetry pane */
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+      gap: 8px; padding-top: 8px }
+    .stat { border-radius: 9px; padding: 9px 11px;
+      background: color-mix(in srgb, var(--pane-fg) 7%, transparent) }
+    .stat .v { font-size: 19px; font-weight: 650; letter-spacing: -.4px;
+      font-variant-numeric: tabular-nums }
+    .stat .k { font-size: 11px; color: var(--pane-dim) }
+    .spark { display: flex; align-items: flex-end; gap: 3px; height: 44px; margin-top: 12px }
+    .spark i { flex: 1; border-radius: 2px 2px 0 0; background: var(--accent); opacity: .75;
+      min-height: 3px }
+
+    /* Console pane */
+    .console { font: 12px/1.7 ui-monospace, SFMono-Regular, Menlo, monospace;
+      padding-top: 8px; color: color-mix(in srgb, var(--pane-fg) 88%, transparent) }
+    .console .p { color: var(--green) }
+    .console .c { color: var(--pane-dim) }
+
+    /* ------------------------------- drag & drop ------------------------ */
+    #ghost { position: fixed; z-index: 60; display: none; align-items: center;
+      gap: 8px; padding: 7px 13px; border-radius: 10px; pointer-events: none;
+      background: var(--glass-pill); color: var(--pane-fg);
+      -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+      box-shadow: inset 0 0 0 1px #ffffff26, 0 2px 6px rgba(0,0,0,.2); /* liftShadow */
+      font-size: 13px; font-weight: 600; transform: translate(-50%, -130%) }
+    #ghost .pane-icon { width: 14px; height: 14px; color: inherit }
+    /* dropFill .16 + dropStroke .7, hopping between zones with .snappy */
+    #drop-preview { position: absolute; z-index: 50; display: none; pointer-events: none;
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 70%, transparent);
+      transition: top var(--drop-dur) var(--drop-ease), left var(--drop-dur) var(--drop-ease),
+                  width var(--drop-dur) var(--drop-ease), height var(--drop-dur) var(--drop-ease) }
+
+    /* ------------------------------- minimized bar ---------------------- */
+    #minbar { position: absolute; z-index: 20; left: 50%; bottom: 10px;
+      transform: translateX(-50%); display: none; gap: 8px; padding: 6px;
+      border-radius: 14px; background: var(--surface);
+      -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+      box-shadow: 0 4px 18px rgba(0,0,0,.25), inset 0 0 0 1px #ffffff14 }
+    #minbar.populated { display: flex }
+    .stash { display: flex; align-items: center; gap: 6px; padding: 5px 7px 5px 10px;
+      border-radius: 9px; color: var(--pane-fg) }
+    .stash:hover { background: var(--group-fill) }
+    .stash .restore { display: flex; align-items: center; gap: 7px; background: none;
+      border: none; padding: 0; font: inherit; font-weight: 600; font-size: 12.5px;
+      color: inherit; cursor: pointer }
+    .stash .pane-icon { width: 13px; height: 13px }
+    .stash .lights { margin-left: 2px; opacity: 1; transform: none; pointer-events: auto }
+
+    /* ------------------------------- zoom -------------------------------- */
+    .pane.zoomed { position: absolute; inset: 0; z-index: 10 }
+    #tree.has-zoom > * { visibility: hidden }
+
+    /* Pane morphs: give the browser something to FLIP with */
+    @media (prefers-reduced-motion: no-preference) {
+      .pane { view-transition-class: pane }
+      ::view-transition-group(.pane) { animation-duration: .28s }
+    }
+
+    #empty { margin: auto; text-align: center; color: var(--page-dim); display: none }
+    #empty button { margin-top: 10px }
+
+    @media (max-width: 640px) {
+      header.page, footer.page { padding: 8px 12px; gap: 8px }
+      nav { gap: 10px; font-size: 12px }
+      h1 { font-size: 15px }
+      h1::before, .wide { display: none }
+    }
+  </style>
+</head>
+<body>
+  <header class="page">
+    <h1>Pane Playground</h1>
+    <nav>
+      <a href="../documentation/workspacekit/paneinteractions/">DocC<span class="wide"> guide</span></a>
+      <a href="../atlas/" class="wide">Lunar Atlas</a>
+      <button class="chrome" id="theme" aria-label="Switch between light and dark appearance">◐ Theme</button>
+      <button class="chrome" id="reset">Reset</button>
+    </nav>
+  </header>
+
+  <div id="desktop">
+    <div id="workspace">
+      <main id="tree" aria-label="Workspace panes"></main>
+      <div id="drop-preview"></div>
+      <div id="minbar" aria-label="Minimized panes"></div>
+      <div id="empty">
+        <p>Every pane is closed or stashed.</p>
+        <button class="chrome" onclick="resetLayout()">Bring them back</button>
+      </div>
+    </div>
+  </div>
+  <div id="ghost"></div>
+
+  <footer class="page">
+    <span><strong>Drag a title</strong> to split or swap · drag the gaps to resize ·
+      hover the lights to minimize, zoom or close · <kbd>Esc</kbd> cancels a drag.</span>
+    <span class="wide">A CSS re-creation of
+      <a href="https://github.com/emmanuel-defreitas/WorkspaceKit">WorkspaceKit</a> —
+      the real panes are SwiftUI.</span>
+  </footer>
+
+<script>
+'use strict'
+
+/* ----------------------------------------------------------------------
+   Constants mirrored from PaneTheme.
+   ---------------------------------------------------------------------- */
+const DRAG_THRESHOLD = 4        // PaneTheme.dragThreshold
+const SWAP_REACH = 0.18         // PaneTheme.swapZoneReach
+const MIN_W = 180, MIN_H = 110  // PaneTheme.minimumSize
+
+/* ----------------------------------------------------------------------
+   Icons: small inline SVGs in the spirit of the SF Symbols the panes use.
+   ---------------------------------------------------------------------- */
+const ICONS = {
+  doc: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M4 1.8h5.2L12 4.6V14.2H4z"/><path d="M9.2 1.8v2.8H12M6 7.5h4M6 9.7h4M6 11.9h2.5"/></svg>',
+  moon: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="8" cy="8" r="6.2"/><path d="M8 1.8a6.2 6.2 0 0 0 0 12.4 8.6 8.6 0 0 1 0-12.4z" fill="currentColor" stroke="none" opacity=".45"/></svg>',
+  chart: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M2 13.5h12M3.5 13.5V9M7 13.5V5.5M10.5 13.5V7.5M14 13.5V3.5"/></svg>',
+  term: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="2.6" width="12.4" height="10.8" rx="2"/><path d="M4.6 6l2.2 2-2.2 2M8.4 10.4h3"/></svg>',
+  close: '<svg viewBox="0 0 8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.5 1.5l5 5M6.5 1.5l-5 5"/></svg>',
+  minus: '<svg viewBox="0 0 8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M1.2 4h5.6"/></svg>',
+  expand: '<svg viewBox="0 0 8 8" fill="currentColor"><path d="M1 4.6V7h2.4zM7 3.4V1H4.6z"/></svg>',
+  shrink: '<svg viewBox="0 0 8 8" fill="currentColor"><path d="M3.4 7V4.6H1zM4.6 1v2.4H7z"/></svg>'
+}
+
+/* ----------------------------------------------------------------------
+   The panes.
+   ---------------------------------------------------------------------- */
+const PANES = {
+  notes: {
+    title: 'Field Notes', desc: 'Scroll edge effect', icon: 'doc', bleed: true, edge: true,
+    make(el) {
+      el.classList.add('scroll', 'article')
+      el.innerHTML = `
+        <h3>Content scrolls under the header</h3>
+        <p>This pane opted into the scroll edge effect with
+           <code>.scrollEdgeEffectStyle(.pane)</code>. Scroll it: the text blurs and
+           fades as it passes beneath the pinned header band, and the title stays
+           legible without an opaque bar.</p>
+        <p>The real effect is SwiftUI's soft scroll edge style, published through the
+           pane's safe area, so any scroll view a pane renders gets it with one
+           modifier. Content that doesn't opt in — like the Earthrise pane here —
+           keeps rendering full bleed and untouched.</p>
+        <h3>Headers adapt to what's behind them</h3>
+        <p>The Earthrise pane's title is white because its header sampled dark
+           content; this one follows the pane's own appearance. In WorkspaceKit the
+           sampling is live — titles follow photos, web views and editors as they
+           scroll.</p>
+        <h3>Everything is draggable</h3>
+        <p>Pick this pane up by its title. The pill lifts onto glass, the pointer
+           closes into a grab, and every other pane offers five drop zones: four
+           edges to split, and a swap zone in the middle 18% of its size.</p>
+        <p>Drop previews hop between zones with a snappy spring, the same
+           <code>PaneTheme.dropAnimation</code> the Mac app uses. Press
+           <kbd>Esc</kbd> mid-drag to put the pane back where it came from.</p>
+        <h3>The lights</h3>
+        <p>Window-style lights live at the trailing end of each focused header:
+           gray at rest like an inactive window, colored on hover, glyphs on top.
+           Yellow stashes the pane in the floating bar below; green zooms it to
+           fill the tab; red closes it. Apps swap these for their own with
+           <code>paneControls</code>.</p>
+        <h3>Dividers and the gap</h3>
+        <p>Panes sit 8 points apart and the divider lives inside the gap, with a hit
+           area a touch wider than the gap itself so it's easy to grab. Drag one:
+           both neighbours resize together and stop at the minimum pane size,
+           180 × 110.</p>
+        <p>The gap, the 12-point continuous corners, the 44-point header, the
+           11-point lights — every number on this page is read straight out of
+           <code>PaneTheme</code> and <code>PaneControlTheme</code> in the Swift
+           sources, so what you're poking at is dimensionally honest.</p>
+        <h3>Minimizing</h3>
+        <p>The yellow light stashes a pane in the floating bar at the bottom of the
+           tab. The bar keeps only the lights that close or zoom the pane, so a
+           stashed pane can still be dismissed or brought back zoomed — click its
+           green light there and it restores filling the tab.</p>
+        <h3>What the mock leaves out</h3>
+        <p>The real panes are SwiftUI on macOS: live background sampling for the
+           header contrast, Metal-shader materials, the green light's dwell popover
+           with split and arrange tiles, drag previews that render the pane's own
+           content, sounds, and VoiceOver through the real accessibility tree.</p>
+        <p style="padding-bottom:8px">That's the whole tour. Rearrange at will —
+           Reset brings the layout back.</p>`
+    }
+  },
+  earth: {
+    title: 'Earthrise', desc: 'Adaptive contrast', icon: 'moon', bleed: true, scheme: 'dark',
+    make(el) {
+      el.innerHTML = `
+        <div class="photo" aria-label="A stylized Earthrise over the lunar surface">
+          <div class="stars"></div>
+          <div class="earth"></div>
+          <div class="ground"></div>
+          <div class="caption">Full-bleed content · no edge effect, by design</div>
+        </div>`
+    }
+  },
+  telemetry: {
+    title: 'Telemetry', desc: 'Live-ish numbers', icon: 'chart',
+    make(el) {
+      el.classList.add('scroll')
+      const bars = Array.from({length: 18}, () =>
+        `<i style="height:${12 + Math.round(Math.random() * 88)}%"></i>`).join('')
+      el.innerHTML = `
+        <div class="stats">
+          <div class="stat"><div class="v" data-count>60</div><div class="k">fps</div></div>
+          <div class="stat"><div class="v">11<span style="font-size:12px">px</span></div><div class="k">light Ø</div></div>
+          <div class="stat"><div class="v">44<span style="font-size:12px">px</span></div><div class="k">header</div></div>
+          <div class="stat"><div class="v">0.18</div><div class="k">swap zone</div></div>
+        </div>
+        <div class="spark" aria-hidden="true">${bars}</div>`
+    }
+  },
+  console: {
+    title: 'Console', desc: 'ActionKit log', icon: 'term',
+    make(el) {
+      el.classList.add('scroll')
+      el.innerHTML = `<div class="console">
+        <div><span class="p">▸</span> workspace.pane.focus <span class="c">· notes</span></div>
+        <div><span class="p">▸</span> workspace.pane.drag.begin <span class="c">· earth</span></div>
+        <div><span class="p">▸</span> workspace.pane.split <span class="c">· .trailing</span></div>
+        <div><span class="p">▸</span> workspace.pane.zoom <span class="c">· telemetry</span></div>
+        <div><span class="p">▸</span> workspace.pane.restore</div>
+        <div><span class="p">▸</span> workspace.pane.minimize <span class="c">· console</span></div>
+        <div class="c">— every action above is a real ActionKit action in the app</div>
+      </div>`
+    }
+  }
+}
+
+/* ----------------------------------------------------------------------
+   Layout state: a split tree, as PanesView keeps.
+   ---------------------------------------------------------------------- */
+const initialTree = () => ({
+  type: 'split', dir: 'row', sizes: [0.56, 0.44], children: [
+    { type: 'pane', id: 'notes' },
+    { type: 'split', dir: 'col', sizes: [0.58, 0.42], children: [
+      { type: 'pane', id: 'earth' },
+      { type: 'split', dir: 'row', sizes: [0.5, 0.5], children: [
+        { type: 'pane', id: 'telemetry' },
+        { type: 'pane', id: 'console' }
+      ]}
+    ]}
+  ]
+})
+
+let tree = initialTree()
+let focusedId = 'notes'
+let zoomedId = null
+let minimized = []            // pane ids in the floating bar
+const contentCache = {}       // pane id → its content element, kept across renders
+
+const $tree = document.getElementById('tree')
+const $minbar = document.getElementById('minbar')
+const $empty = document.getElementById('empty')
+const $ghost = document.getElementById('ghost')
+const $preview = document.getElementById('drop-preview')
+const $workspace = document.getElementById('workspace')
+
+/* ----------------------------------------------------------------------
+   Tree helpers.
+   ---------------------------------------------------------------------- */
+function leaves(node = tree, out = []) {
+  if (!node) return out
+  if (node.type === 'pane') out.push(node.id)
+  else node.children.forEach(c => leaves(c, out))
+  return out
+}
+
+function removeLeaf(node, id) {
+  if (!node) return null
+  if (node.type === 'pane') return node.id === id ? null : node
+  node.children = node.children.map(c => removeLeaf(c, id)).filter(Boolean)
+  if (node.children.length === 0) return null
+  if (node.children.length === 1) return node.children[0]
+  const n = node.children.length
+  node.sizes = node.sizes.length === n ? node.sizes : Array(n).fill(1 / n)
+  const total = node.sizes.reduce((a, b) => a + b, 0)
+  node.sizes = node.sizes.map(s => s / total)
+  return node
+}
+
+function replaceLeaf(node, id, replacement) {
+  if (!node) return null
+  if (node.type === 'pane') return node.id === id ? replacement : node
+  node.children = node.children.map(c => replaceLeaf(c, id, replacement))
+  return node
+}
+
+function swapLeaves(a, b) {
+  const walk = node => {
+    if (node.type === 'pane') {
+      if (node.id === a) node.id = b
+      else if (node.id === b) node.id = a
+      return
+    }
+    node.children.forEach(walk)
+  }
+  walk(tree)
+}
+
+function splitAt(targetId, draggedId, side) {
+  tree = removeLeaf(tree, draggedId)
+  const dragged = { type: 'pane', id: draggedId }
+  const target = { type: 'pane', id: targetId }
+  const before = side === 'left' || side === 'top'
+  const dir = (side === 'left' || side === 'right') ? 'row' : 'col'
+  const split = { type: 'split', dir, sizes: [0.5, 0.5],
+    children: before ? [dragged, target] : [target, dragged] }
+  tree = tree ? replaceLeaf(tree, targetId, split) : split
+}
+
+/* ----------------------------------------------------------------------
+   Rendering.
+   ---------------------------------------------------------------------- */
+function buildPane(id) {
+  const spec = PANES[id]
+  const pane = document.createElement('section')
+  pane.className = 'pane'
+  pane.dataset.id = id
+  if (spec.bleed) pane.classList.add('bleed')
+  if (spec.scheme) pane.dataset.scheme = spec.scheme
+  pane.style.viewTransitionName = 'pane-' + id
+  pane.setAttribute('aria-label', spec.title)
+
+  const header = document.createElement('div')
+  header.className = 'pane-header'
+  header.innerHTML = `
+    <div class="title-pill" role="button" tabindex="0"
+         aria-label="Drag to move the ${spec.title} pane">
+      <span class="pane-icon">${ICONS[spec.icon]}</span>
+      <span class="titles"><span class="t">${spec.title}</span><span class="d">${spec.desc}</span></span>
+    </div>
+    <div class="lights" role="group" aria-label="${spec.title} pane controls">
+      <button class="light minimize" title="Minimize Pane" aria-label="Minimize Pane">${ICONS.minus}</button>
+      <button class="light zoom" title="Expand Pane" aria-label="Expand Pane">${ICONS.expand}</button>
+      <button class="light close" title="Close Pane" aria-label="Close Pane">${ICONS.close}</button>
+    </div>`
+  pane.appendChild(header)
+
+  let content = contentCache[id]
+  if (!content) {
+    content = document.createElement('div')
+    content.className = 'content'
+    spec.make(content)
+    contentCache[id] = content
+  }
+  pane.appendChild(content)
+
+  if (spec.edge) {
+    const edge = document.createElement('div')
+    edge.className = 'edge-effect'
+    edge.innerHTML = '<div class="tint"></div><div class="blur"></div>'
+    pane.appendChild(edge)
+    if (!content.dataset.edgeWired) {
+      content.dataset.edgeWired = '1'
+      content.addEventListener('scroll', () => {
+        const p = content.closest('.pane')
+        if (p) p.classList.toggle('scrolled', content.scrollTop > 2)
+      }, { passive: true })
+    }
+    pane.classList.toggle('scrolled', content.scrollTop > 2)
+  }
+
+  pane.addEventListener('pointerdown', () => focusPane(id), true)
+  header.querySelector('.minimize').addEventListener('click', () => minimizePane(id))
+  header.querySelector('.zoom').addEventListener('click', () => toggleZoom(id))
+  header.querySelector('.close').addEventListener('click', () => closePane(id))
+  installDrag(pane, header.querySelector('.title-pill'), id)
+  return pane
+}
+
+function buildNode(node) {
+  if (node.type === 'pane') return buildPane(node.id)
+  const split = document.createElement('div')
+  split.className = 'split ' + node.dir
+  node.children.forEach((child, i) => {
+    const el = buildNode(child)
+    el.style.flex = `${node.sizes[i]} 1 0%`
+    split.appendChild(el)
+    if (i < node.children.length - 1) {
+      const divider = document.createElement('div')
+      divider.className = 'divider'
+      divider.setAttribute('role', 'separator')
+      installDividerDrag(divider, node, i, split)
+      split.appendChild(divider)
+    }
+  })
+  return split
+}
+
+function render() {
+  // Scroll positions die with detached nodes; carry them across the rebuild.
+  const scrolls = {}
+  for (const [id, el] of Object.entries(contentCache)) scrolls[id] = el.scrollTop
+  $tree.innerHTML = ''
+  $tree.classList.toggle('has-zoom', !!zoomedId)
+  const ids = leaves()
+  if (tree) {
+    $tree.appendChild(buildNode(tree))
+    if (!ids.includes(focusedId)) focusedId = ids[0]
+  }
+  $empty.style.display = tree || minimized.length ? 'none' : 'block'
+
+  if (zoomedId && ids.includes(zoomedId)) {
+    const el = $tree.querySelector(`.pane[data-id="${zoomedId}"]`)
+    el.classList.add('zoomed')
+    el.style.visibility = 'visible'
+    el.querySelector('.zoom').title = 'Shrink Pane'
+    el.querySelector('.zoom').innerHTML = ICONS.shrink
+  }
+  for (const [id, el] of Object.entries(contentCache)) {
+    if (el.isConnected && scrolls[id]) {
+      el.scrollTop = scrolls[id]
+      el.dispatchEvent(new Event('scroll'))
+    }
+  }
+  renderMinbar()
+  applyFocus()
+}
+
+function rerender(mutate) {
+  const go = () => { mutate(); render() }
+  if (document.startViewTransition &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.startViewTransition(go)
+  } else go()
+}
+
+function applyFocus() {
+  document.querySelectorAll('.pane').forEach(p =>
+    p.classList.toggle('focused', p.dataset.id === focusedId))
+}
+
+function focusPane(id) {
+  if (focusedId === id) return
+  focusedId = id
+  applyFocus()
+}
+
+/* ----------------------------------------------------------------------
+   The lights' actions.
+   ---------------------------------------------------------------------- */
+function minimizePane(id) {
+  rerender(() => {
+    if (zoomedId === id) zoomedId = null
+    tree = removeLeaf(tree, id)
+    minimized.push(id)
+  })
+}
+
+function closePane(id) {
+  rerender(() => {
+    if (zoomedId === id) zoomedId = null
+    tree = removeLeaf(tree, id)
+    minimized = minimized.filter(m => m !== id)
+  })
+}
+
+function toggleZoom(id) {
+  rerender(() => { zoomedId = zoomedId === id ? null : id })
+}
+
+function restorePane(id, zoom = false) {
+  rerender(() => {
+    minimized = minimized.filter(m => m !== id)
+    const leaf = { type: 'pane', id }
+    if (!tree) tree = leaf
+    else if (tree.type === 'split' && tree.dir === 'row') {
+      tree.children.push(leaf)
+      tree.sizes = tree.sizes.map(s => s * (1 - 1 / (tree.children.length)))
+      tree.sizes.push(1 / tree.children.length)
+    } else {
+      tree = { type: 'split', dir: 'row', sizes: [0.6, 0.4], children: [tree, leaf] }
+    }
+    focusedId = id
+    if (zoom) zoomedId = id
+  })
+}
+
+function renderMinbar() {
+  $minbar.innerHTML = ''
+  $minbar.classList.toggle('populated', minimized.length > 0)
+  minimized.forEach(id => {
+    const spec = PANES[id]
+    const stash = document.createElement('div')
+    stash.className = 'stash'
+    stash.innerHTML = `
+      <button class="restore" title="Restore ${spec.title}">
+        <span class="pane-icon">${ICONS[spec.icon]}</span>${spec.title}
+      </button>
+      <span class="lights" style="padding:2px 4px">
+        <button class="light zoom" title="Expand Pane" aria-label="Restore ${spec.title} zoomed">${ICONS.expand}</button>
+        <button class="light close" title="Close Pane" aria-label="Close ${spec.title}">${ICONS.close}</button>
+      </span>`
+    stash.querySelector('.restore').addEventListener('click', () => restorePane(id))
+    stash.querySelector('.zoom').addEventListener('click', () => restorePane(id, true))
+    stash.querySelector('.close').addEventListener('click', () => closePane(id))
+    $minbar.appendChild(stash)
+  })
+}
+
+/* ----------------------------------------------------------------------
+   Dragging a pane by its title: swap in the middle, split at the edges.
+   ---------------------------------------------------------------------- */
+let drag = null   // { id, startX, startY, active, drop }
+
+function installDrag(pane, pill, id) {
+  pill.addEventListener('pointerdown', e => {
+    if (e.button !== 0 || zoomedId) return
+    e.preventDefault()
+    pill.setPointerCapture(e.pointerId)
+    drag = { id, startX: e.clientX, startY: e.clientY, active: false, drop: null }
+
+    const move = ev => {
+      if (!drag) return
+      if (!drag.active) {
+        if (Math.hypot(ev.clientX - drag.startX, ev.clientY - drag.startY) < DRAG_THRESHOLD) return
+        drag.active = true
+        pane.classList.add('dragging-source')
+        pill.classList.add('lifted')
+        $ghost.style.display = 'flex'
+        $ghost.innerHTML = `<span class="pane-icon">${ICONS[PANES[id].icon]}</span>${PANES[id].title}`
+        document.body.style.cursor = 'grabbing'
+      }
+      $ghost.style.left = ev.clientX + 'px'
+      $ghost.style.top = ev.clientY + 'px'
+      updateDropPreview(ev.clientX, ev.clientY)
+    }
+
+    const finish = commit => {
+      pill.removeEventListener('pointermove', move)
+      pill.removeEventListener('pointerup', up)
+      pill.removeEventListener('pointercancel', cancel)
+      document.removeEventListener('keydown', onKey, true)
+      pane.classList.remove('dragging-source')
+      pill.classList.remove('lifted')
+      $ghost.style.display = 'none'
+      $preview.style.display = 'none'
+      document.body.style.cursor = ''
+      const drop = drag && drag.drop
+      drag = null
+      if (commit && drop && drop.targetId !== id) {
+        rerender(() => {
+          if (drop.zone === 'swap') swapLeaves(id, drop.targetId)
+          else splitAt(drop.targetId, id, drop.zone)
+          focusedId = id
+        })
+      }
+    }
+    const up = () => finish(true)
+    const cancel = () => finish(false)
+    const onKey = ev => { if (ev.key === 'Escape') { ev.preventDefault(); finish(false) } }
+
+    pill.addEventListener('pointermove', move)
+    pill.addEventListener('pointerup', up)
+    pill.addEventListener('pointercancel', cancel)
+    document.addEventListener('keydown', onKey, true)
+  })
+}
+
+function updateDropPreview(x, y) {
+  const wsRect = $workspace.getBoundingClientRect()
+  let found = null
+  document.querySelectorAll('#tree .pane').forEach(el => {
+    const r = el.getBoundingClientRect()
+    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) found = { el, r }
+  })
+  if (!found || found.el.dataset.id === drag.id) {
+    drag.drop = null
+    $preview.style.display = 'none'
+    return
+  }
+  const { el, r } = found
+  const cx = (x - r.left) / r.width - 0.5
+  const cy = (y - r.top) / r.height - 0.5
+
+  let zone
+  if (Math.abs(cx) < SWAP_REACH && Math.abs(cy) < SWAP_REACH) zone = 'swap'
+  else if (Math.abs(cx) * r.width > Math.abs(cy) * r.height) zone = cx < 0 ? 'left' : 'right'
+  else zone = cy < 0 ? 'top' : 'bottom'
+
+  drag.drop = { targetId: el.dataset.id, zone }
+
+  let box = { left: r.left, top: r.top, width: r.width, height: r.height }
+  if (zone === 'left') box.width = r.width / 2
+  if (zone === 'right') { box.left = r.left + r.width / 2; box.width = r.width / 2 }
+  if (zone === 'top') box.height = r.height / 2
+  if (zone === 'bottom') { box.top = r.top + r.height / 2; box.height = r.height / 2 }
+  if (zone === 'swap') {
+    box = { left: r.left + r.width * .18, top: r.top + r.height * .18,
+            width: r.width * .64, height: r.height * .64 }
+  }
+  const wasHidden = $preview.style.display !== 'block'
+  $preview.style.display = 'block'
+  if (wasHidden) $preview.style.transition = 'none'
+  $preview.style.left = (box.left - wsRect.left) + 'px'
+  $preview.style.top = (box.top - wsRect.top) + 'px'
+  $preview.style.width = box.width + 'px'
+  $preview.style.height = box.height + 'px'
+  if (wasHidden) requestAnimationFrame(() => { $preview.style.transition = '' })
+}
+
+/* ----------------------------------------------------------------------
+   Divider drags: resize the two neighbours, honoring the minimum size.
+   ---------------------------------------------------------------------- */
+function installDividerDrag(divider, node, index, splitEl) {
+  divider.style.touchAction = 'none'
+  divider.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return
+    e.preventDefault()
+    divider.setPointerCapture(e.pointerId)
+    divider.classList.add('active')
+    const horizontal = node.dir === 'row'
+    const rect = splitEl.getBoundingClientRect()
+    const span = horizontal ? rect.width : rect.height
+    const start = horizontal ? e.clientX : e.clientY
+    const sizes0 = [...node.sizes]
+    const minFrac = Math.min(0.45, (horizontal ? MIN_W : MIN_H) / span)
+    const panes = [...splitEl.children].filter(c => !c.classList.contains('divider'))
+
+    const move = ev => {
+      const delta = ((horizontal ? ev.clientX : ev.clientY) - start) / span
+      let a = sizes0[index] + delta, b = sizes0[index + 1] - delta
+      const pair = sizes0[index] + sizes0[index + 1]
+      a = Math.max(minFrac, Math.min(pair - minFrac, a))
+      b = pair - a
+      node.sizes[index] = a
+      node.sizes[index + 1] = b
+      panes[index].style.flex = `${a} 1 0%`
+      panes[index + 1].style.flex = `${b} 1 0%`
+    }
+    const up = () => {
+      divider.classList.remove('active')
+      divider.removeEventListener('pointermove', move)
+      divider.removeEventListener('pointerup', up)
+      divider.removeEventListener('pointercancel', up)
+    }
+    divider.addEventListener('pointermove', move)
+    divider.addEventListener('pointerup', up)
+    divider.addEventListener('pointercancel', up)
+  })
+}
+
+/* ----------------------------------------------------------------------
+   Page chrome.
+   ---------------------------------------------------------------------- */
+function resetLayout() {
+  rerender(() => {
+    tree = initialTree()
+    minimized = []
+    zoomedId = null
+    focusedId = 'notes'
+  })
+}
+document.getElementById('reset').addEventListener('click', resetLayout)
+
+const html = document.documentElement
+const preferred = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+html.dataset.theme = preferred
+document.getElementById('theme').addEventListener('click', () => {
+  html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark'
+})
+
+render()
+</script>
+</body>
+</html>
