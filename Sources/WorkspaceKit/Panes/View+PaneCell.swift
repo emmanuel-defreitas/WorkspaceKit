@@ -34,9 +34,9 @@ public struct PaneCellView: View {
     @Environment(\.appearsActive) private var appearsActive
     //@Environment(\.toolbarHeight) private var toolbarHeight
     @State private var isHovered = false
-    /// The background scheme sampled by the pane's content, used by the header's title color.
-    /// `nil` while no sampler in the content has reported; the system scheme stands in then.
-    @State private var sampledScheme: ColorScheme?
+    /// The scheme read from the content right behind the header. `nil` before the first
+    /// reading; the system scheme stands in then.
+    @State private var contentScheme: ColorScheme?
     /// The title the pane's content supplied with `paneTitle`, if any.
     @State private var paneTitle: PaneTitle?
     /// True while a control's popover is open. The pointer then sits in the popover's
@@ -44,6 +44,9 @@ public struct PaneCellView: View {
     /// controls — the popover's anchor — on screen until a click elsewhere closes it.
     @State private var keepsControlsForPopover = false
     @Environment(\.colorScheme) private var colorScheme
+
+    /// What the whole header wears: its blur, its title and its controls.
+    private var headerScheme: ColorScheme { contentScheme ?? colorScheme }
 
     private var isFocused: Bool { tab.focusedPaneID == pane.id }
     private var isDragging: Bool { drag?.paneID == pane.id }
@@ -59,18 +62,25 @@ public struct PaneCellView: View {
         }
     }
 
-    private let detectionRect = CGRect(x: .zero, y: .zero, width: .greatestFiniteMagnitude, height: PaneTheme.headerHeight)
-   public var body: some View {
+    public var body: some View {
 
         PaneSurfaceView(isFocused: isFocused, contentOpacity: contentOpacity, namespace: namespace) {
             PaneContentView(pane: pane)
+                .environment(\.dynamicBackgroundScheme, headerScheme)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background {
+                    PaneHeaderSchemeReader(bandHeight: PaneTheme.headerHeight, isHeaderShown: showHeaders) { scheme in
+                        withAnimation(PaneTheme.headerSchemeAnimation) { contentScheme = scheme }
+                    }
+                    .accessibilityHidden(true)
+                }
         }
         .overlayPreferenceValue(PaneControlsKey.self) { paneControls in
             // Kept while dragging, since the drag belongs to the header.
             ZStack(alignment: .top) {
                 if showHeaders {
-//                    headerBackdrop
-//                        .transition(.opacity)
+                    headerBackdrop
+                        .transition(.opacity)
                     header(paneTitle, controls: paneControls.view)
                         .transition(
                             reduceMotion
@@ -97,9 +107,6 @@ public struct PaneCellView: View {
         .onPreferenceChange(PanePopoverPresentedKey.self) { keepsControlsForPopover = $0 }
         // Contained here: each pane keeps its own controls up, not its neighbours'.
         .transformPreference(PanePopoverPresentedKey.self) { $0 = false }
-//        .onPreferenceChange(DynamicBackgroundSchemePreferenceKey.self) { scheme in
-//            sampledScheme = scheme
-//        }
         .background(isDragging ? PaneTheme.liftBackground : Color.clear, in: PaneTheme.shape)
         .shadow(
             color: isDragging ? PaneTheme.liftShadow : .clear,
@@ -121,7 +128,6 @@ public struct PaneCellView: View {
         .accessibilityIdentifier("workspace.pane.\(pane.id)")
         .accessibilityValue(isFocused ? "focused" : "unfocused")
         .accessibilityAddTraits(isFocused ? .isSelected : [])
-        .autoSampleBackgroundScheme(detectionRect: detectionRect)
     }
 
     /// Fades the content of a pane without focus on an opaque surface, so the pane never
@@ -143,6 +149,20 @@ public struct PaneCellView: View {
             drag: $drag,
             onDragEnded: onDragEnded
         )
+        .environment(\.dynamicBackgroundScheme, headerScheme)
+        .environment(\.colorScheme, headerScheme)
+        .environment(\.popoverColorScheme, colorScheme)
+    }
+
+    /// The blur under the header, dark over dark content and light over light content,
+    /// whatever the app's own appearance is.
+    private var headerBackdrop: some View {
+        PaneHeaderBackdrop(scheme: headerScheme)
+            // A new view for each scheme, so one look fades into the other.
+            .id(headerScheme)
+            .transition(.opacity)
+            .frame(height: PaneTheme.headerBackdropHeight)
+            .clipShape(floatingHeaderShape)
     }
 
     /// A floating header rounds its top corners with the pane and keeps its bottom ones square.

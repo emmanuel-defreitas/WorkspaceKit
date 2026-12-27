@@ -10,10 +10,6 @@ struct SamplePane: View {
     let pane: Pane
 
     @Environment(WorkspacePreferences.self) private var preferences: WorkspacePreferences?
-    /// The latest value sampled by an `AutoSamplingScrollContainer` in this pane's
-    /// content; panes without a sampler fall back to the system scheme.
-    @State private var sampledScheme: ColorScheme?
-    @Environment(\.colorScheme) private var colorScheme
 
     private var headerHeight: CGFloat {
         preferences?.headerVisibility == .hidden ? 0 : PaneTheme.headerHeight
@@ -21,10 +17,6 @@ struct SamplePane: View {
 
     var body: some View {
         content
-            .onScrollBackgroundSchemeChange { scheme in
-                sampledScheme = scheme
-            }
-
             .paneTitle(pane.title)
     }
 
@@ -41,23 +33,19 @@ struct SamplePane: View {
             .padding()
             .padding(.top, headerHeight)
             .accessibilityLabel("Scratchpad")
-            .scrollEdgeEffectStyle(.pane)
         case .document:
             FieldNotes(text: Binding(
                 get: { library.notes[pane.id] ?? FieldNotes.draft },
                 set: { library.notes[pane.id] = $0 }
             ))
-            .padding(.top, headerHeight)
-             .scrollEdgeEffectStyle(.pane)
+            .scrollEdgeEffectStyle(.pane)
         case .images:
             PhotoCarousel(selection: Binding(
                 get: { library.selections[pane.id] ?? 0 },
                 set: { library.selections[pane.id] = $0 }
             ))
-            .scrollEdgeEffectStyle(.pane)
         case .web:
             MissionGuideView()
-                    .scrollEdgeEffectStyle(.pane)
         }
     }
 }
@@ -92,26 +80,12 @@ private struct FieldNotes: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("Editable field notes")
                 PhotoPlate(title: "Lunar far side", file: "AS08-17-2670")
-                    // The plate's reader colors only its own caption; without
-                    // this, its dark sample would bubble up and flip the pane
-                    // header over the white paper.
-//                    .transformPreference(DynamicBackgroundSchemePreferenceKey.self) { $0 = nil }
             }
             .padding(.horizontal, 26)
             .padding(.vertical, 12)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.always)
-        .autoSampleBackgroundScheme(detectionRect: CGRect(
-            x: 0, y: 0, width: CGFloat.greatestFiniteMagnitude, height: 60
-        ))
-        // The journal is paper: white with black ink in both appearances, so
-        // the pane header stays black on white whatever the system scheme.
-
-      
-        // Sample the band the pane header floats over: white paper up top, so
-        // the header renders black on white until the dark plate scrolls under it.
-     //   .autoSampleBackgroundScheme()
     }
 }
 
@@ -124,22 +98,9 @@ private struct FieldNotes: View {
 }
 
 private struct MissionGuideView: View {
-
-    let detectionRect = CGRect(
-        x: 0,
-        y: 0,
-        width: .greatestFiniteMagnitude,
-        height: PaneTheme.headerHeight * 1.5
-    )
-
     var body: some View {
         if let url = Bundle.main.url(forResource: "mission", withExtension: "html") {
-            // The band under the pane header starts over the page's dark hero
-            // and scrolls into light article text; the reader re-samples as the
-            // page scrolls, so the header flips with the content behind it.
-            BackgroundSchemeReader(detectionRect: detectionRect) { _ in
-                WebView(url: url)
-            }
+            WebView(url: url)
         } else {
             ContentUnavailableView("Mission guide unavailable", systemImage: "globe")
         }

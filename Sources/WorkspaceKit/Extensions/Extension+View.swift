@@ -71,13 +71,12 @@ extension SafeAreaRegions {
 
 // MARK: - Pane Scroll Edge Effect
 public extension View {
-    /// Blurs the top edge of scrollable pane content under a pinned header.
+    /// Starts scrollable pane content below a pinned header.
     ///
     /// Apply this to the scroll view a pane renders. While pane headers are pinned, the
-    /// pane publishes the header band as a top inset, and the scroll content fades and
-    /// blurs as it passes beneath the header. Content without this modifier keeps
-    /// rendering full bleed under the header, so photos, web views and other
-    /// non-scrolling documents are unaffected.
+    /// content rests under the header band and passes beneath the header's blur as it
+    /// scrolls. Content without this modifier keeps rendering full bleed under the header,
+    /// so photos, web views and other non-scrolling documents are unaffected.
     ///
     /// ```swift
     /// WorkspaceView { pane in

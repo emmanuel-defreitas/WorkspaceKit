@@ -84,25 +84,20 @@ extension GraphicsContext {
     }
 }
 
+/// Starts scroll content below a pinned pane header and lets it pass under the header's blur.
+///
+/// The blur itself belongs to the pane, which draws it for every kind of content.
 struct PaneScrollEdgeModifier: ViewModifier {
     @Environment(WorkspacePreferences.self) private var preferences: WorkspacePreferences?
-    private var isActive: Bool
-
-    init() {
-        self.isActive = true
-    }
-
-    init(isActive: Bool = true) {
-        self.isActive = isActive
-    }
+    var isActive = true
 
     func body(content: Content) -> some View {
-
-            content
-            .glassyBackdropEdge(.top, height: PaneTheme.headerHeight)
+        content.contentMargins(
+            .top,
+            isActive && preferences?.headerVisibility == .always ? PaneTheme.headerHeight : 0,
+            for: .scrollContent)
     }
 }
-
 
 struct GlassyBackdropEdgeModifier: ViewModifier {
     var edges: Edge.Set

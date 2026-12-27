@@ -16,6 +16,18 @@ struct BackgroundSchemeSampleSchedulerTests {
     private final class Counter {
         var value = 0
         func increment() { value += 1 }
+
+        /// The count once it reaches `target` and has had time to pass it, or whatever it is
+        /// after five seconds. Other tests share the main actor and can hold it for longer
+        /// than any interval used here.
+        func settled(at target: Int) async throws -> Int {
+            let deadline = ContinuousClock.now + .seconds(5)
+            while value < target, ContinuousClock.now < deadline {
+                try await Task.sleep(for: .milliseconds(20))
+            }
+            try await Task.sleep(for: .milliseconds(300))
+            return value
+        }
     }
 
     @Test func idleRequestRunsImmediately() {
@@ -32,8 +44,7 @@ struct BackgroundSchemeSampleSchedulerTests {
         scheduler.request(counter.increment)
         scheduler.request(counter.increment)
         #expect(counter.value == 1)
-        try await Task.sleep(for: .milliseconds(400))
-        #expect(counter.value == 2)
+        #expect(try await counter.settled(at: 2) == 2)
     }
 
     @Test func cancelDropsThePendingRun() async throws {
@@ -52,7 +63,6 @@ struct BackgroundSchemeSampleSchedulerTests {
         scheduler.request(counter.increment)
         scheduler.request(counter.increment)
         scheduler.request(after: 0.1, counter.increment)
-        try await Task.sleep(for: .milliseconds(400))
-        #expect(counter.value == 2)
+        #expect(try await counter.settled(at: 2) == 2)
     }
 }

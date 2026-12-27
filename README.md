@@ -125,7 +125,7 @@ let workspace = WorkspaceController(
 
 ### Customize a pane
 
-Apply `.paneTitle()` to adapt title contrast over a photo. Supply a title to change the header without renaming the sidebar item.
+A header follows the content behind it: dark with light text over dark content, light with dark text over light content, in either app appearance. Apply `.paneTitle("Earthrise")` to change the header without renaming the sidebar item.
 
 ```swift
 Image("Earthrise")
