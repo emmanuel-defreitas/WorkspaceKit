@@ -40,6 +40,8 @@ jobs:
       - name: Validate manifest
         run: swift package dump-package
       - name: Build with warnings as errors
-        run: swift build -Xswiftc -warnings-as-errors
+        # The manifest promotes this package's warnings to errors when CI is
+        # set; a global -Xswiftc flag would also hit the edited SFSymbols.
+        run: swift build
       - name: Test
         run: swift test

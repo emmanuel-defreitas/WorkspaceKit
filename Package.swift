@@ -1,8 +1,14 @@
 // swift-tools-version: 6.3
 import CompilerPluginSupport
+import Foundation
 import PackageDescription
 
-let settings: [SwiftSetting] = [.defaultIsolation(MainActor.self)]
+// CI promotes this package's own warnings to errors. The old CLI flag
+// (-Xswiftc -warnings-as-errors) hit every module, which breaks CI's
+// edited copy of SFSymbols; a manifest setting stays within our targets.
+let strict: [SwiftSetting] = ProcessInfo.processInfo.environment["CI"] != nil
+    ? [.treatAllWarnings(as: .error)] : []
+let settings: [SwiftSetting] = [.defaultIsolation(MainActor.self)] + strict
 let package = Package(
     name: "WorkspaceKit",
     platforms: [.macOS(.v26), .iOS(.v26)],
@@ -53,7 +59,7 @@ let package = Package(
             .defaultIsolation(MainActor.self),
             .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
             .enableUpcomingFeature("InferIsolatedConformances"),
-        ]),
+        ] + strict),
 
         .target(name: "WorkspaceCore", dependencies: [
             "ActionKit", "WorkspaceUI", "Boutique", "SwifterSwift",
@@ -80,7 +86,7 @@ let package = Package(
             .defaultIsolation(MainActor.self),
             .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
             .enableUpcomingFeature("InferIsolatedConformances"),
-        ]),
+        ] + strict),
         .testTarget(name: "WorkspaceKitTests", dependencies: ["WorkspaceCore", "WorkspaceKit"], swiftSettings: settings),
     ]
 )
