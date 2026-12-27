@@ -20,7 +20,9 @@ let package = Package(
         .package(url: "https://github.com/stephencelis/SQLite.swift.git", exact: "0.16.0"),
         .package(url: "https://github.com/SwifterSwift/SwifterSwift.git", from: "8.0.0"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0"),
-        .package(url: "https://github.com/Rspoon3/SFSymbols.git", from: "3.2.1"),
+        // SFSymbols 3.3 calls String(localized:) (macOS 12+) while still declaring
+        // macOS 11, so it cannot compile for macOS; pin the last buildable release.
+        .package(url: "https://github.com/Rspoon3/SFSymbols.git", exact: "3.2.1"),
         .package(url: "https://github.com/kevinhermawan/ViewCondition.git", from: "2.0.1"),
         .package(url: "https://github.com/krzysztofzablocki/Inject", from: "1.0.0"),
         .package(url: "https://github.com/siteline/SwiftUI-Introspect.git", from: "27.2.0"),
