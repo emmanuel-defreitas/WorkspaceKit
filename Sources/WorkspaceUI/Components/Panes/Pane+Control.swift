@@ -101,6 +101,7 @@ public struct PaneWindowControls: View {
             if zoomed { showsPopover = false }
         }
         .onDisappear { popoverTask?.cancel() }
+        .preference(key: PanePopoverPresentedKey.self, value: showsPopover)
         .accessibilityElement(children: .contain)
         .environment(\.isPanelControlGroupHovered, isPointerOnControls)
     }
@@ -232,6 +233,62 @@ public struct PaneSplitOption: Identifiable {
         self.label = label
         self.isEnabled = isEnabled
         self.action = action
+    }
+}
+
+    /// True while a pane control's popover is open, published up so the pane keeps its
+    /// header controls on screen. Without it, an unfocused pane losing hover — the
+    /// pointer sits in the popover's own window — would remove the light the popover is
+    /// anchored to and take the popover down with it, instead of leaving it to a click
+    /// elsewhere.
+public struct PanePopoverPresentedKey: PreferenceKey {
+    public static let defaultValue = false
+
+    public static func reduce(value: inout Bool, nextValue: () -> Bool) {
+        value = value || nextValue()
+    }
+}
+
+    /// The options the surrounding pane offers from its zoom light's popover.
+    ///
+    /// The pane's header publishes them through `\.paneWindowOptions`, so a ``PaneControl``
+    /// that keeps the zoom role — whatever its color — inherits the same popover as the
+    /// standard green light.
+public struct PaneWindowOptions: Equatable {
+        /// The splits the popover's Split row offers, in order. Empty hides the row.
+    public let splits: [PaneSplitOption]
+        /// What the popover's Arrange row offers, in order. Empty hides the row.
+    public let arrangeOptions: [PaneSplitOption]
+        /// Any custom options the app adds below Expand, in order. Empty hides them.
+    public let slots: [PaneWindowControlsSlot]
+
+        /// True when there is nothing for a popover to show.
+    public var isEmpty: Bool {
+        splits.isEmpty && arrangeOptions.isEmpty && slots.isEmpty
+    }
+
+        /// Creates the options.
+    public init(
+        splits: [PaneSplitOption] = [],
+        arrangeOptions: [PaneSplitOption] = [],
+        slots: [PaneWindowControlsSlot] = []
+    ) {
+        self.splits = splits
+        self.arrangeOptions = arrangeOptions
+        self.slots = slots
+    }
+
+        /// Two sets are equal when their options and availability match. The closures are
+        /// assumed to follow from the ids, as with `PaneControlActionHandler`, so SwiftUI
+        /// can leave the controls that read them alone across header updates.
+    public static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.splits.elementsEqual(rhs.splits, by: matches)
+            && lhs.arrangeOptions.elementsEqual(rhs.arrangeOptions, by: matches)
+            && lhs.slots.elementsEqual(rhs.slots) { $0.id == $1.id && $0.isEnabled == $1.isEnabled }
+    }
+
+    private static func matches(_ lhs: PaneSplitOption, _ rhs: PaneSplitOption) -> Bool {
+        lhs.id == rhs.id && lhs.isEnabled == rhs.isEnabled
     }
 }
 

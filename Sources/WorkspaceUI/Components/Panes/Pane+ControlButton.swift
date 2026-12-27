@@ -37,6 +37,9 @@ import SwiftUI
 /// - A light with a standard action is dimmed while the pane can't take it, such as
 ///   Expand on a pane alone in its tab, and anywhere outside a pane's header.
 /// - A `resize` light reverses its arrows while the surrounding pane is zoomed.
+/// - A light in the zoom role inherits the standard green light's popover, whatever its
+///   color: clicking it expands or shrinks the pane, and dwelling on it opens the pane's
+///   split and arrange options from `\.paneWindowOptions`.
 /// - While the pane is minimized, its lights move to the floating bar, which keeps only
 ///   those that close or zoom the pane. An Expand light there restores the pane zoomed.
 public struct PaneControl: View {
@@ -60,6 +63,12 @@ public struct PaneControl: View {
     @Environment(\.paneControlActionHandler) private var performPreset
     /// Where the light is shown. The minimized bar keeps only the close and zoom lights.
     @Environment(\.paneControlPlacement) private var placement
+    /// The pane's split, arrange and custom options, inherited by a light in the zoom role.
+    @Environment(\.paneWindowOptions) private var windowOptions
+
+    @State private var isHovered = false
+    @State private var showsPopover = false
+    @State private var popoverTask: Task<Void, Never>?
 
     /// Creates a light.
     ///
@@ -125,9 +134,75 @@ public struct PaneControl: View {
             Button(resolvedTitle, action: perform)
                 .buttonStyle(.trafficLight(highlight, role: resolvedRole, icon: resolvedIcon))
                 .linkPointer()
+                .onHover(perform: setHovered)
                 .help(resolvedTitle)
                 .accessibilityLabel(resolvedTitle)
                 .disabled(!isAvailable)
+                .popover(isPresented: $showsPopover, arrowEdge: .bottom) {
+                    popoverContent
+                }
+                .onChange(of: isZoomed) { _, zoomed in
+                    // A zoomed pane takes no split or arrange options, so the
+                    // popover takes the moment off.
+                    if zoomed { showsPopover = false }
+                }
+                .onDisappear {
+                    isHovered = false
+                    popoverTask?.cancel()
+                }
+                .preference(key: PanePopoverPresentedKey.self, value: showsPopover)
+        }
+    }
+
+    // MARK: - Inherited zoom role
+
+    /// True for a light in the zoom role, whatever its color: one with the standard
+    /// `expand` action, or one in the `resize` role with a closure of its own.
+    private var isZoomControl: Bool {
+        if case .resize = role { return true }
+        if case .preset(.expand) = behavior { return true }
+        return false
+    }
+
+    /// The options the light's popover inherits with the zoom role. `nil` keeps the
+    /// popover closed: in the minimized bar, while the pane is zoomed, or when the
+    /// pane offers nothing to show.
+    private var popoverOptions: PaneWindowOptions? {
+        guard isZoomControl, placement == .header, !isZoomed else { return nil }
+        guard let windowOptions, !windowOptions.isEmpty else { return nil }
+        return windowOptions
+    }
+
+    @ViewBuilder
+    private var popoverContent: some View {
+        if let options = popoverOptions {
+            PanePopover(
+                splits: options.splits,
+                slots: options.slots,
+                arrangeOptions: options.arrangeOptions
+            ) { performBehavior() }
+        }
+    }
+
+    /// The zoom role's hover opens the popover after a small dwell, as on the standard
+    /// green light, so sweeping the pointer across a header doesn't flash it.
+    private func setHovered(_ hovering: Bool) {
+        isHovered = hovering
+        guard hovering, popoverOptions != nil else { return }
+        schedulePopover(true, after: PaneControlTheme.flyoutDwell)
+    }
+
+    /// Opens or closes the popover, optionally after a delay; any new schedule replaces
+    /// the one in flight.
+    private func schedulePopover(_ open: Bool, after delay: Duration? = nil) {
+        popoverTask?.cancel()
+        popoverTask = Task {
+            if let delay {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled else { return }
+            }
+            guard isHovered else { return }
+            withAnimation(PaneControlTheme.hoverAnimation) { showsPopover = open }
         }
     }
 
@@ -158,6 +233,20 @@ public struct PaneControl: View {
     }
 
     private func perform() {
+        if popoverOptions != nil {
+            popoverTask?.cancel()
+            // A zoom light over a pane that can't zoom only offers its options,
+            // as the standard green light does.
+            if case .preset(.expand) = behavior, !canZoom {
+                withAnimation(PaneControlTheme.hoverAnimation) { showsPopover.toggle() }
+                return
+            }
+            showsPopover = false
+        }
+        performBehavior()
+    }
+
+    private func performBehavior() {
         switch behavior {
         case .custom(let action): action()
         case .preset(let action): performPreset?(action)
@@ -189,7 +278,8 @@ public struct PaneControl: View {
         return switch action {
         case .close: true
         case .minimize: canMinimize
-        case .expand: canZoom
+        // A light that can't zoom stays live while it has options to offer.
+        case .expand: canZoom || popoverOptions != nil
         }
     }
 

@@ -39,6 +39,10 @@ public struct PaneCellView: View {
     @State private var sampledScheme: ColorScheme?
     /// The title the pane's content supplied with `paneTitle`, if any.
     @State private var paneTitle: PaneTitle?
+    /// True while a control's popover is open. The pointer then sits in the popover's
+    /// own window, so the pane reads as unhovered; this keeps the header and its
+    /// controls — the popover's anchor — on screen until a click elsewhere closes it.
+    @State private var keepsControlsForPopover = false
     @Environment(\.colorScheme) private var colorScheme
 
     private var isFocused: Bool { tab.focusedPaneID == pane.id }
@@ -49,12 +53,13 @@ public struct PaneCellView: View {
         case .always:
             return true
         case .onHover:
-            return isHovered || isFocused || isDragging
+            return isHovered || isFocused || isDragging || keepsControlsForPopover
         case .hidden:
             return false
         }
     }
 
+    private let detectionRect = CGRect(x: .zero, y: .zero, width: .greatestFiniteMagnitude, height: PaneTheme.headerHeight)
    public var body: some View {
 
         PaneSurfaceView(isFocused: isFocused, contentOpacity: contentOpacity, namespace: namespace) {
@@ -89,9 +94,12 @@ public struct PaneCellView: View {
         .transformPreference(PaneControlsKey.self) { content in
             content = PaneControlsContent(byPane: content.view.map { [pane.id: $0] } ?? [:])
         }
-        .onPreferenceChange(DynamicBackgroundSchemePreferenceKey.self) { scheme in
-            sampledScheme = scheme
-        }
+        .onPreferenceChange(PanePopoverPresentedKey.self) { keepsControlsForPopover = $0 }
+        // Contained here: each pane keeps its own controls up, not its neighbours'.
+        .transformPreference(PanePopoverPresentedKey.self) { $0 = false }
+//        .onPreferenceChange(DynamicBackgroundSchemePreferenceKey.self) { scheme in
+//            sampledScheme = scheme
+//        }
         .background(isDragging ? PaneTheme.liftBackground : Color.clear, in: PaneTheme.shape)
         .shadow(
             color: isDragging ? PaneTheme.liftShadow : .clear,
@@ -113,6 +121,7 @@ public struct PaneCellView: View {
         .accessibilityIdentifier("workspace.pane.\(pane.id)")
         .accessibilityValue(isFocused ? "focused" : "unfocused")
         .accessibilityAddTraits(isFocused ? .isSelected : [])
+        .autoSampleBackgroundScheme(detectionRect: detectionRect)
     }
 
     /// Fades the content of a pane without focus on an opaque surface, so the pane never
@@ -128,43 +137,12 @@ public struct PaneCellView: View {
             paneTitle: paneTitle,
             tab: tab,
             isTopLeading: isTopLeading,
-            showsControls: isFocused || isDragging || isHovered,
+            showsControls: isFocused || isDragging || isHovered || keepsControlsForPopover,
             lowersHeader: preferences.headerVisibility == .always && isHovered && !reduceMotion,
             customControls: controls,
             drag: $drag,
             onDragEnded: onDragEnded
         )
-        .environment(\.dynamicBackgroundScheme, sampledScheme ?? colorScheme)
-    }
-
-    /// The material strip under the header: a blur over the content that fades out with a
-    /// linear gradient, instead of a solid bar.
-    private var headerBackdrop: some View {
-
-        Rectangle()
-            .fill(.regularMaterial)
-            .mask {
-                LinearGradient(colors: [.primary, .primary.opacity(0.5), .clear], startPoint: .top, endPoint: .bottom)
-            }
-            .compositingGroup()
-            
-
-       // Rectangle()
-         //   .fill(.thickMaterial.blendMode(.color).quaternary)
-            // Render the material's dark variant over dark content, so the
-            // strip never reads as a light band on top of a dark pane.
-            //.environment(\.colorScheme, sampledScheme ?? colorScheme)
-//            .mask {
-//                LinearGradient(stops: [
-//                    .init(color: .black.opacity(1), location: 0),
-//                    .init(color: .black.opacity(0.4), location: 0.6),
-//                    .init(color: .clear, location: 1),
-//                ], startPoint: .top, endPoint: .bottom)
-//            }
-            .frame(height: PaneTheme.headerHeight * 1.1)
-            .clipShape(floatingHeaderShape)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 
     /// A floating header rounds its top corners with the pane and keeps its bottom ones square.

@@ -22,7 +22,6 @@ private struct TitlebarMeasurementModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-
             .onGeometryChange(for: CGFloat.self) { proxy in
                 // Reads the top safe area inset before ignoring it
                 proxy.safeAreaInsets.top

@@ -26,7 +26,9 @@ let package = Package(
         .package(url: "https://github.com/siteline/SwiftUI-Introspect.git", from: "27.2.0"),
         .package(url: "https://github.com/divadretlaw/WindowSceneReader.git", from: "3.3.0"),
         .package(url: "https://github.com/exyte/Grid.git", from: "1.5.0"),
-        .package(url: "https://github.com/twostraws/Inferno.git", branch: "main")
+        .package(url: "https://github.com/twostraws/Inferno.git", branch: "main"),
+        // Builds the documentation site published to GitHub Pages.
+        .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.4.0")
     ],
     targets: [
         .macro(name: "ActionKitMacros", dependencies: [

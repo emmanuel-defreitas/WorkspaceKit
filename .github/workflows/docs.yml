@@ -1,0 +1,66 @@
+name: Docs
+
+# Publishes every target's DocC catalog to GitHub Pages whenever a branch is
+# merged into main, at https://emmanuel-defreitas.github.io/<repo>/.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  build:
+    name: Build documentation
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Show Swift version
+        run: swift --version
+      - name: Build DocC archives
+        run: |
+          set -euo pipefail
+          REPO="${{ github.event.repository.name }}"
+          SITE="$PWD/site"
+          mkdir -p "$SITE"
+          for TARGET in WorkspaceKit WorkspaceUI WorkspaceCore ActionKit; do
+            LOWER="$(echo "$TARGET" | tr '[:upper:]' '[:lower:]')"
+            swift package --allow-writing-to-directory "$SITE" \
+              generate-documentation \
+              --target "$TARGET" \
+              --disable-indexing \
+              --transform-for-static-hosting \
+              --hosting-base-path "$REPO/$LOWER" \
+              --output-path "$SITE/$LOWER"
+          done
+          # The site's front door: straight to the WorkspaceKit documentation.
+          cat > "$SITE/index.html" <<'HTML'
+          <!doctype html>
+          <meta charset="utf-8">
+          <meta http-equiv="refresh" content="0; url=./workspacekit/documentation/workspacekit/">
+          <title>WorkspaceKit Documentation</title>
+          <a href="./workspacekit/documentation/workspacekit/">WorkspaceKit documentation</a>
+          HTML
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

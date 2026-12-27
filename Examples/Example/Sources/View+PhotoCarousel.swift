@@ -49,12 +49,7 @@ struct PhotoCarousel: View {
                     advance: advance(by:)
                 )
             }
-            .autoSampleBackgroundScheme(detectionRect: CGRect(
-                x: 0,
-                y: max(pane.size.height - Self.detectionBandHeight, 0),
-                width: pane.size.width,
-                height: Self.detectionBandHeight
-            ))
+            .autoSampleBackgroundScheme(sampleInterval: 0)
         }
     }
 

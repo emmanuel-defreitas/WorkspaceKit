@@ -24,6 +24,7 @@ struct SamplePane: View {
             .onScrollBackgroundSchemeChange { scheme in
                 sampledScheme = scheme
             }
+
             .paneTitle(pane.title)
     }
 
@@ -40,18 +41,20 @@ struct SamplePane: View {
             .padding()
             .padding(.top, headerHeight)
             .accessibilityLabel("Scratchpad")
-            .scrollEdgeEffectStyle(.pane, isActive: library.collection.selected.selectedTab?.focusedPaneID == pane.id)
+            .scrollEdgeEffectStyle(.pane)
         case .document:
             FieldNotes(text: Binding(
                 get: { library.notes[pane.id] ?? FieldNotes.draft },
                 set: { library.notes[pane.id] = $0 }
             ))
-            .scrollEdgeEffectStyle(.pane, isActive: library.collection.selected.selectedTab?.focusedPaneID == pane.id)
+            .padding(.top, headerHeight)
+             .scrollEdgeEffectStyle(.pane)
         case .images:
             PhotoCarousel(selection: Binding(
                 get: { library.selections[pane.id] ?? 0 },
                 set: { library.selections[pane.id] = $0 }
             ))
+            .scrollEdgeEffectStyle(.pane)
         case .web:
             MissionGuideView()
                     .scrollEdgeEffectStyle(.pane)
@@ -88,24 +91,27 @@ private struct FieldNotes: View {
                     .lineSpacing(6)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("Editable field notes")
-                Color.black
-                    .aspectRatio(2.6, contentMode: .fit)
-                    .overlay {
-                        Image(nsImage: NSImage(named: "AS08-17-2670.jpg") ?? NSImage())
-                            .resizable()
-                            .scaledToFill()
-                            .accessibilityLabel("Craters on the lunar far side")
-                    }
-                    .clipShape(.rect(cornerRadius: 10))
-                Label("Lunar far side  /  NASA AS08-17-2670", systemImage: "camera")
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+                PhotoPlate(title: "Lunar far side", file: "AS08-17-2670")
+                    // The plate's reader colors only its own caption; without
+                    // this, its dark sample would bubble up and flip the pane
+                    // header over the white paper.
+//                    .transformPreference(DynamicBackgroundSchemePreferenceKey.self) { $0 = nil }
             }
             .padding(.horizontal, 26)
             .padding(.vertical, 12)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.always)
+        .autoSampleBackgroundScheme(detectionRect: CGRect(
+            x: 0, y: 0, width: CGFloat.greatestFiniteMagnitude, height: 60
+        ))
+        // The journal is paper: white with black ink in both appearances, so
+        // the pane header stays black on white whatever the system scheme.
+
+      
+        // Sample the band the pane header floats over: white paper up top, so
+        // the header renders black on white until the dark plate scrolls under it.
+     //   .autoSampleBackgroundScheme()
     }
 }
 
@@ -118,17 +124,22 @@ private struct FieldNotes: View {
 }
 
 private struct MissionGuideView: View {
+
+    let detectionRect = CGRect(
+        x: 0,
+        y: 0,
+        width: .greatestFiniteMagnitude,
+        height: PaneTheme.headerHeight * 1.5
+    )
+
     var body: some View {
         if let url = Bundle.main.url(forResource: "mission", withExtension: "html") {
-            WebView(url: url)
-                // Sample the band the pane header floats over; the width is
-                // clamped to the viewport at sampling time.
-                .autoSampleBackgroundScheme(detectionRect: CGRect(
-                    x: 0,
-                    y: 0,
-                    width: .greatestFiniteMagnitude,
-                    height: PaneTheme.headerHeight * 1.5
-                ))
+            // The band under the pane header starts over the page's dark hero
+            // and scrolls into light article text; the reader re-samples as the
+            // page scrolls, so the header flips with the content behind it.
+            BackgroundSchemeReader(detectionRect: detectionRect) { _ in
+                WebView(url: url)
+            }
         } else {
             ContentUnavailableView("Mission guide unavailable", systemImage: "globe")
         }

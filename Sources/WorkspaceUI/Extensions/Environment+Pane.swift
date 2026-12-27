@@ -37,6 +37,11 @@ extension EnvironmentValues {
     @Entry
     public var paneControlPlacement: PaneControlPlacement = .header
 
+        /// The split, arrange and custom options the surrounding pane offers from its zoom
+        /// light's popover. `nil` outside a pane's header, where there is nothing to offer.
+    @Entry
+    public var paneWindowOptions: PaneWindowOptions? = nil
+
         /// Whether the enclosing interaction is currently dragging.
     @Entry
     public var isDragging: Bool = false

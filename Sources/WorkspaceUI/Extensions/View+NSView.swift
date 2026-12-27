@@ -53,12 +53,13 @@ extension View {
 import AppKit
 
 public struct PlatformBackdropBlur: NSViewRepresentable {
-    public var material: NSVisualEffectView.Material = .underPageBackground
+    public var material: NSVisualEffectView.Material = .contentBackground
 
     public init() { }
 
     public func makeNSView(context: Context) -> NSVisualEffectView {
         let view = NSVisualEffectView()
+        view.autoresizingMask = [.width, .height]
         view.material = material
         view.blendingMode = .withinWindow
         view.state = .active
