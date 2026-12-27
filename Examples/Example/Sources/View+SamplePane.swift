@@ -79,18 +79,7 @@ private struct FieldNotes: View {
                     .lineSpacing(6)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("Editable field notes")
-                Color.black
-                    .aspectRatio(2.6, contentMode: .fit)
-                    .overlay {
-                        Image(nsImage: NSImage(named: "AS08-17-2670.jpg") ?? NSImage())
-                            .resizable()
-                            .scaledToFill()
-                            .accessibilityLabel("Craters on the lunar far side")
-                    }
-                    .clipShape(.rect(cornerRadius: 10))
-                Label("Lunar far side  /  NASA AS08-17-2670", systemImage: "camera")
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+                PhotoPlate(title: "Lunar far side", file: "AS08-17-2670")
             }
             .padding(.horizontal, 26)
             .padding(.vertical, 12)

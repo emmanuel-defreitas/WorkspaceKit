@@ -1,8 +1,14 @@
 // swift-tools-version: 6.3
 import CompilerPluginSupport
+import Foundation
 import PackageDescription
 
-let settings: [SwiftSetting] = [.defaultIsolation(MainActor.self)]
+// CI promotes this package's own warnings to errors. The old CLI flag
+// (-Xswiftc -warnings-as-errors) hit every module, which breaks CI's
+// edited copy of SFSymbols; a manifest setting stays within our targets.
+let strict: [SwiftSetting] = ProcessInfo.processInfo.environment["CI"] != nil
+    ? [.treatAllWarnings(as: .error)] : []
+let settings: [SwiftSetting] = [.defaultIsolation(MainActor.self)] + strict
 let package = Package(
     name: "WorkspaceKit",
     platforms: [.macOS(.v26), .iOS(.v26)],
@@ -20,13 +26,17 @@ let package = Package(
         .package(url: "https://github.com/stephencelis/SQLite.swift.git", exact: "0.16.0"),
         .package(url: "https://github.com/SwifterSwift/SwifterSwift.git", from: "8.0.0"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0"),
+        // SFSymbols 3.3 declares macOS 11 but calls macOS 12 API; the local
+        // SDK clamps the floor past 12, and CI raises it in an edited copy.
         .package(url: "https://github.com/Rspoon3/SFSymbols.git", from: "3.2.1"),
         .package(url: "https://github.com/kevinhermawan/ViewCondition.git", from: "2.0.1"),
         .package(url: "https://github.com/krzysztofzablocki/Inject", from: "1.0.0"),
         .package(url: "https://github.com/siteline/SwiftUI-Introspect.git", from: "27.2.0"),
         .package(url: "https://github.com/divadretlaw/WindowSceneReader.git", from: "3.3.0"),
         .package(url: "https://github.com/exyte/Grid.git", from: "1.5.0"),
-        .package(url: "https://github.com/twostraws/Inferno.git", branch: "main")
+        .package(url: "https://github.com/twostraws/Inferno.git", branch: "main"),
+        // Builds the documentation site published to GitHub Pages.
+        .package(url: "https://github.com/swiftlang/swift-docc-plugin", from: "1.4.0")
     ],
     targets: [
         .macro(name: "ActionKitMacros", dependencies: [
@@ -49,7 +59,7 @@ let package = Package(
             .defaultIsolation(MainActor.self),
             .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
             .enableUpcomingFeature("InferIsolatedConformances"),
-        ]),
+        ] + strict),
 
         .target(name: "WorkspaceCore", dependencies: [
             "ActionKit", "WorkspaceUI", "Boutique", "SwifterSwift",
@@ -76,7 +86,7 @@ let package = Package(
             .defaultIsolation(MainActor.self),
             .enableUpcomingFeature("NonisolatedNonsendingByDefault"),
             .enableUpcomingFeature("InferIsolatedConformances"),
-        ]),
+        ] + strict),
         .testTarget(name: "WorkspaceKitTests", dependencies: ["WorkspaceCore", "WorkspaceKit"], swiftSettings: settings),
     ]
 )

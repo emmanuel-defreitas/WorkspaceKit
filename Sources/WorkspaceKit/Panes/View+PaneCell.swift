@@ -39,6 +39,10 @@ public struct PaneCellView: View {
     @State private var contentScheme: ColorScheme?
     /// The title the pane's content supplied with `paneTitle`, if any.
     @State private var paneTitle: PaneTitle?
+    /// True while a control's popover is open. The pointer then sits in the popover's
+    /// own window, so the pane reads as unhovered; this keeps the header and its
+    /// controls — the popover's anchor — on screen until a click elsewhere closes it.
+    @State private var keepsControlsForPopover = false
     @Environment(\.colorScheme) private var colorScheme
 
     /// What the whole header wears: its blur, its title and its controls.
@@ -52,13 +56,13 @@ public struct PaneCellView: View {
         case .always:
             return true
         case .onHover:
-            return isHovered || isFocused || isDragging
+            return isHovered || isFocused || isDragging || keepsControlsForPopover
         case .hidden:
             return false
         }
     }
 
-   public var body: some View {
+    public var body: some View {
 
         PaneSurfaceView(isFocused: isFocused, contentOpacity: contentOpacity, namespace: namespace) {
             PaneContentView(pane: pane)
@@ -100,6 +104,9 @@ public struct PaneCellView: View {
         .transformPreference(PaneControlsKey.self) { content in
             content = PaneControlsContent(byPane: content.view.map { [pane.id: $0] } ?? [:])
         }
+        .onPreferenceChange(PanePopoverPresentedKey.self) { keepsControlsForPopover = $0 }
+        // Contained here: each pane keeps its own controls up, not its neighbours'.
+        .transformPreference(PanePopoverPresentedKey.self) { $0 = false }
         .background(isDragging ? PaneTheme.liftBackground : Color.clear, in: PaneTheme.shape)
         .shadow(
             color: isDragging ? PaneTheme.liftShadow : .clear,
@@ -136,7 +143,7 @@ public struct PaneCellView: View {
             paneTitle: paneTitle,
             tab: tab,
             isTopLeading: isTopLeading,
-            showsControls: isFocused || isDragging || isHovered,
+            showsControls: isFocused || isDragging || isHovered || keepsControlsForPopover,
             lowersHeader: preferences.headerVisibility == .always && isHovered && !reduceMotion,
             customControls: controls,
             drag: $drag,

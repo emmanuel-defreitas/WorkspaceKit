@@ -149,11 +149,11 @@ final class PaneHeaderSchemeView: NSView {
         for page in content.descendants(of: WKWebView.self) {
             let region = page.convert(band, from: self).intersection(page.bounds)
             guard region.height > band.height / 2, region.width > band.width / 2 else { continue }
-            return await sampler.luminance(of: page.topLeading(region), in: page)
+            return await sampler.relativeLuminance(of: page.topLeading(region), in: page)
         }
         let region = content.convert(band, from: self).intersection(content.bounds)
         guard !region.isEmpty else { return nil }
-        return await sampler.luminance(of: content.topLeading(region), in: content)
+        return await sampler.relativeLuminance(of: content.topLeading(region), in: content)
     }
 
     /// The largest view around this one that holds the pane's content but not its header.

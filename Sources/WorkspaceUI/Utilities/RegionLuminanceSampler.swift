@@ -22,11 +22,8 @@ import UIKit
 package typealias LuminanceSampleView = UIView
 #endif
 
-/// Measures the average WCAG relative luminance of a region of a platform view and
-/// classifies it as a `ColorScheme`.
-///
-/// Content is often drawn on a clear background. What the region leaves clear is filled with
-/// the document background, since a snapshot alone would read clear pixels as black.
+/// Measures the average Rec. 709 relative luminance of a region of a platform
+/// view and classifies it as a `ColorScheme`.
 ///
 /// The sampler reuses a single `CIAreaAverage` filter and a `CIContext` with no
 /// working color space, so repeated samples during scrolling stay cheap. Web
@@ -45,35 +42,59 @@ package final class RegionLuminanceSampler {
     ///   - viewportRect: The region to sample, in top-leading coordinates
     ///     relative to the view's visible bounds.
     ///   - view: The platform view to snapshot.
-    ///   - threshold: The relative luminance below which the region counts as dark.
-    ///   - current: The scheme already showing, kept while the region is near the threshold.
+    ///   - threshold: The relative luminance below which the region counts as
+    ///     dark; defaults to `0.5`.
     /// - Returns: The sampled scheme, or `nil` when the region is empty or the
     ///   view could not be snapshotted.
     func scheme(
         of viewportRect: CGRect,
         in view: LuminanceSampleView,
-        threshold: Double = BackgroundContrast.crossover,
-        keeping current: ColorScheme? = nil
+        threshold: Double = 0.5
     ) async -> ColorScheme? {
-        guard let luminance = await luminance(of: viewportRect, in: view) else { return nil }
-        return BackgroundContrast.scheme(over: luminance, threshold: threshold, keeping: current)
+        guard let image = await image(of: viewportRect, in: view) else { return nil }
+        return scheme(of: image, threshold: threshold, backdropLuminance: backdropLuminance(of: view))
     }
 
-    /// The relative luminance of a region of a view, averaged the way a blur averages it.
-    package func luminance(
-        of viewportRect: CGRect,
-        in view: LuminanceSampleView
-    ) async -> Double? {
-        let image: CGImage?
-        if let webView = view as? WKWebView {
-            image = await webSnapshot(of: viewportRect, in: webView)
-        } else {
-            image = snapshot(of: viewportRect, in: view)
-        }
-        return image.flatMap { averageLuminance(of: $0, over: Self.documentBackground(of: view)) }
+    /// Classifies an already captured image as `.dark` or `.light`.
+    ///
+    /// - Parameter backdropLuminance: The luminance transparent pixels composite
+    ///   over. Scroll content often draws text on a clear background with the
+    ///   surface color rendered by a layer beneath the scroll view, so empty
+    ///   pixels stand for that surface, not for black.
+    /// - Returns: The scheme, or `nil` when the image yields no luminance.
+    func scheme(of image: CGImage, threshold: Double = 0.5, backdropLuminance: Double = 1) -> ColorScheme? {
+        guard let luminance = averageLuminance(of: image, backdropLuminance: backdropLuminance) else { return nil }
+        return luminance < threshold ? .dark : .light
+    }
+
+    /// The WCAG relative luminance of a region of a view, averaged the way a blur averages it.
+    ///
+    /// Unlike the gamma-encoded luminance a scheme's `threshold` compares against, this one
+    /// is linear, so it can go straight into ``BackgroundContrast``.
+    package func relativeLuminance(of viewportRect: CGRect, in view: LuminanceSampleView) async -> Double? {
+        guard let image = await image(of: viewportRect, in: view), let average = averageColor(of: image) else { return nil }
+        let color = average.composited(over: Self.documentBackground(of: view))
+        return BackgroundContrast.relativeLuminance(red: color.x, green: color.y, blue: color.z)
+    }
+
+    /// The luminance of the appearance-colored surface behind transparent
+    /// content: white under a light appearance, black under a dark one.
+    private func backdropLuminance(of view: LuminanceSampleView) -> Double {
+        #if os(macOS)
+        view.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? 0 : 1
+        #else
+        view.traitCollection.userInterfaceStyle == .dark ? 0 : 1
+        #endif
     }
 
     // MARK: - Snapshots
+
+    private func image(of viewportRect: CGRect, in view: LuminanceSampleView) async -> CGImage? {
+        if let webView = view as? WKWebView {
+            return await webSnapshot(of: viewportRect, in: webView)
+        }
+        return snapshot(of: viewportRect, in: view)
+    }
 
     /// Web content is composited out of process, so the display cache renders
     /// it blank; WebKit's snapshot API captures the committed frame instead.
@@ -145,7 +166,23 @@ package final class RegionLuminanceSampler {
         return SIMD3(red, green, blue)
     }
 
-    private func averageLuminance(of image: CGImage, over backing: SIMD3<Double>) -> Double? {
+    private func averageLuminance(of image: CGImage, backdropLuminance: Double) -> Double? {
+        guard let color = averageColor(of: image)?.composited(over: SIMD3(repeating: backdropLuminance)) else { return nil }
+        return 0.2126 * color.x + 0.7152 * color.y + 0.0722 * color.z
+    }
+
+    /// A premultiplied average, whose channels already carry the content's alpha.
+    private struct AverageColor {
+        let premultiplied: SIMD3<Double>
+        let alpha: Double
+
+        /// What transparency hides is the backing, not black.
+        func composited(over backing: SIMD3<Double>) -> SIMD3<Double> {
+            (premultiplied + (1 - alpha) * backing).clamped(lowerBound: .zero, upperBound: .one)
+        }
+    }
+
+    private func averageColor(of image: CGImage) -> AverageColor? {
         let input = CIImage(cgImage: image)
         filter.inputImage = input
         filter.extent = input.extent
@@ -159,11 +196,7 @@ package final class RegionLuminanceSampler {
             format: .RGBA8,
             colorSpace: nil
         )
-        // The average is premultiplied, so the backing fills in for the missing alpha.
-        let clear = 1 - Double(pixel[3]) / 255
-        func component(_ index: Int) -> Double {
-            min(Double(pixel[index]) / 255 + clear * backing[index], 1)
-        }
-        return BackgroundContrast.relativeLuminance(red: component(0), green: component(1), blue: component(2))
+        let channels = pixel.map { Double($0) / 255 }
+        return AverageColor(premultiplied: SIMD3(channels[0], channels[1], channels[2]), alpha: channels[3])
     }
 }

@@ -63,7 +63,7 @@ extension GraphicsContext {
         fill(
             Path(rect),
             with: .linearGradient(
-                Gradient(colors: [.white, .clear]),
+                Gradient(colors: [.init(nsColor: .controlBackgroundColor), .clear]),
                 startPoint: .zero,
                 endPoint: CGPoint(x: 0, y: height)
             )
@@ -76,7 +76,7 @@ extension GraphicsContext {
         fill(
             Path(rect),
             with: .linearGradient(
-                Gradient(colors: [.clear, .white]),
+                Gradient(colors: [.init(nsColor: .controlBackgroundColor), .white]),
                 startPoint: CGPoint(x: 0, y: startY),
                 endPoint: CGPoint(x: 0, y: size.height)
             )
@@ -105,6 +105,12 @@ struct GlassyBackdropEdgeModifier: ViewModifier {
     var tint: Color
     var tintOpacity: Double
 
+    @Environment(\.dynamicBackgroundScheme) var dynamicColorScheme
+
+    private var bgColor: Color {
+        dynamicColorScheme == .dark ? .black : .white
+    }
+
     func body(content: Content) -> some View {
         content
             .overlay(alignment: .top) {
@@ -122,6 +128,9 @@ struct GlassyBackdropEdgeModifier: ViewModifier {
     private func edgeOverlay(start: UnitPoint, end: UnitPoint) -> some View {
         ZStack {
             PlatformBackdropBlur()
+                // The material follows the view's appearance, not the window's,
+                // so the blur goes dark whenever the sampled content is dark.
+                .environment(\.colorScheme, dynamicColorScheme)
                 .mask {
                     LinearGradient(
                         stops: [
@@ -134,6 +143,15 @@ struct GlassyBackdropEdgeModifier: ViewModifier {
                     )
                 }
 
+            // A scrim in the sampled scheme's own color: black over dark
+            // content, white over light, so the band reads as the content's
+            // surface rather than the system appearance.
+            LinearGradient(
+                colors: [bgColor.opacity(0.35), .clear],
+                startPoint: start,
+                endPoint: end
+            )
+
             if tintOpacity > 0 {
                 LinearGradient(
                     colors: [tint.opacity(tintOpacity), .clear],
@@ -142,7 +160,7 @@ struct GlassyBackdropEdgeModifier: ViewModifier {
                 )
             }
         }
-        .frame(height: height)
+        .frame(height: height * 1.1)
         .allowsHitTesting(false)
     }
 }

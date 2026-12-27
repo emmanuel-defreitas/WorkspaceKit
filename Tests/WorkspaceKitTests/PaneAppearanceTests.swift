@@ -53,7 +53,7 @@ private struct SurfaceFixture: View {
 
     var body: some View {
         if reference {
-            ReferenceSurface(isFocused: focused) { Text("Pane content") }
+            ReferenceSurface(isFocused: focused, namespace: namespace) { Text("Pane content") }
         } else {
             PaneSurfaceView(isFocused: focused, namespace: namespace) { Text("Pane content") }
         }
@@ -63,7 +63,9 @@ private struct SurfaceFixture: View {
 /// Reference styling without the pane's content sizing or clipping logic.
 private struct ReferenceSurface<Content: View>: View {
     let isFocused: Bool
+    let namespace: Namespace.ID
     @ViewBuilder var content: Content
+    private let id = UUID()
 
     var body: some View {
         let shape = PaneTheme.shape
@@ -72,6 +74,8 @@ private struct ReferenceSurface<Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The surface wears glass only while focused; the header edge effects
+        // rework moved the glass onto the whole surface.
         .glassEffect(isFocused ? .clear : .identity, in: shape)
     }
 }

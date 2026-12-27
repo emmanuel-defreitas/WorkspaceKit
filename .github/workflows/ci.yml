@@ -16,15 +16,32 @@ permissions:
 jobs:
   test:
     name: Build and test
-    # The package uses SF Symbols that need the macOS 27 SDK.
-    runs-on: xcode-27
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Select newest Xcode
+        # The package tracks current-OS APIs (macOS 26+, SF Symbols 27);
+        # the runner's default Xcode is one release behind the newest one.
+        run: |
+          XCODE="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          echo "Selected $XCODE"
+          sudo xcode-select -s "$XCODE"
       - name: Show Swift version
         run: swift --version
+      - name: Raise SFSymbols' macOS floor
+        # SFSymbols 3.3 calls String(localized:) — macOS 12 API — while still
+        # declaring macOS 11, so it cannot compile here: no runner image has
+        # the Xcode 27 SDK, which clamps that floor past 12 (local builds get
+        # the clamp and are unaffected). Until the manifest is fixed upstream,
+        # build CI against an edited copy whose floor says what the code needs.
+        run: |
+          swift package edit SFSymbols
+          sed -i '' 's/\.macOS(\.v11)/.macOS(.v12)/' Packages/SFSymbols/Package.swift
       - name: Validate manifest
         run: swift package dump-package
       - name: Build with warnings as errors
-        run: swift build -Xswiftc -warnings-as-errors
+        # The manifest promotes this package's warnings to errors when CI is
+        # set; a global -Xswiftc flag would also hit the edited SFSymbols.
+        run: swift build
       - name: Test
         run: swift test

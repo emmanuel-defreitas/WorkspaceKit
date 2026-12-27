@@ -13,6 +13,7 @@ Use these components in a custom workspace or on a standalone screen. Supply you
 - <doc:PaneControls>
 - <doc:NavigationControls>
 - <doc:Chat>
+- <doc:AdaptiveContrast>
 
 ### Window and pane controls
 
@@ -54,6 +55,7 @@ Use these components in a custom workspace or on a standalone screen. Supply you
 
 ### Adaptive contrast
 
+- ``BackgroundSchemeReader``
 - ``DynamicBackgroundSchemePreferenceKey``
 
 ### Appearance and dimensions

@@ -1,38 +1,73 @@
-#if os(macOS)
-import AppKit
+//
+//  RegionLuminanceSamplerTests.swift
+//  WorkspaceUI
+//
+//  Created by Emmanuel De Freitas on 12/26/26.
+//
+
+import CoreGraphics
 import SwiftUI
 import Testing
 @testable import WorkspaceUI
 
-/// Reads the sampler against views whose colors are known.
+/// Solid images classify by their luminance against the threshold.
 @MainActor
 struct RegionLuminanceSamplerTests {
-    private func luminance(_ content: some View, _ appearance: NSAppearance.Name) async throws -> Double {
-        let host = NSHostingView(rootView: content.frame(width: 80, height: 40))
-        host.frame = CGRect(x: 0, y: 0, width: 80, height: 40)
-        host.appearance = NSAppearance(named: appearance)
-        host.layoutSubtreeIfNeeded()
-        let region = CGRect(x: 0, y: 0, width: 80, height: 20)
-        return try #require(await RegionLuminanceSampler().luminance(of: region, in: host))
+    private let sampler = RegionLuminanceSampler()
+
+    /// A solid gray image whose channels all hold `level` (0...1).
+    private func solidImage(level: CGFloat) -> CGImage {
+        let context = CGContext(
+            data: nil,
+            width: 8,
+            height: 8,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        context.setFillColor(CGColor(red: level, green: level, blue: level, alpha: 1))
+        context.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        return context.makeImage()!
     }
 
-    /// Text on a clear background sits on the document's color, not on black.
-    @Test func clearContentReadsAsTheDocumentBehindIt() async throws {
-        #expect(try await luminance(Color.clear, .aqua) > 0.8)
-        #expect(try await luminance(Color.clear, .darkAqua) < 0.1)
+    @Test func darkImageReadsDark() {
+        #expect(sampler.scheme(of: solidImage(level: 0.1)) == .dark)
     }
 
-    @Test func opaqueContentReadsTheSameInBothAppearances() async throws {
-        for appearance in [NSAppearance.Name.aqua, .darkAqua] {
-            #expect(try await luminance(Color.black, appearance) < 0.01)
-            #expect(try await luminance(Color.white, appearance) > 0.95)
-        }
+    @Test func lightImageReadsLight() {
+        #expect(sampler.scheme(of: solidImage(level: 0.9)) == .light)
     }
 
-    /// Only the asked-for band counts: here the top is black and the rest is white.
-    @Test func onlyTheRegionIsRead() async throws {
-        let content = VStack(spacing: 0) { Color.black; Color.white }
-        #expect(try await luminance(content, .aqua) < 0.05)
+    @Test func blackAndWhiteSitOnOppositeSides() {
+        #expect(sampler.scheme(of: solidImage(level: 0)) == .dark)
+        #expect(sampler.scheme(of: solidImage(level: 1)) == .light)
+    }
+
+    /// A fully transparent 8×8 image.
+    private func clearImage() -> CGImage {
+        let context = CGContext(
+            data: nil,
+            width: 8,
+            height: 8,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        )!
+        return context.makeImage()!
+    }
+
+    /// Transparent pixels stand for the surface beneath, not for black.
+    @Test func transparencyCompositesOverTheBackdrop() {
+        #expect(sampler.scheme(of: clearImage(), backdropLuminance: 1) == .light)
+        #expect(sampler.scheme(of: clearImage(), backdropLuminance: 0) == .dark)
+    }
+
+    /// The threshold decides which side a mid gray falls on.
+    @Test func thresholdMovesTheBoundary() {
+        let midGray = solidImage(level: 0.4)
+        #expect(sampler.scheme(of: midGray, threshold: 0.2) == .light)
+        #expect(sampler.scheme(of: midGray, threshold: 0.8) == .dark)
     }
 }
-#endif

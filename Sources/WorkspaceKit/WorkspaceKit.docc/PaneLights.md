@@ -44,6 +44,23 @@ A light with a standard action dims while the pane can't take it — Expand on a
 PaneControl("Fill Tab", action: .expand)
 ```
 
+## Keep a role, inherit its behavior
+
+A light that keeps a role inherits that role's behavior, whatever its color. The zoom role carries the most: clicking expands the pane or shrinks it while zoomed, and dwelling on the light opens the standard green light's popover — the pane's Split and Arrange options — after the same delay:
+
+```swift
+content
+    .paneControls {
+        PaneControl(.accent, action: .expand)   // accent-colored, full zoom behavior
+        PaneControl(.resize()) { zoomLog(pane) } // your action on click, popover on dwell
+    }
+```
+
+- A light with the standard `expand` action is in the zoom role even under a custom color such as `.accent`. One with a closure of its own joins it by taking the `resize` role.
+- The popover's options come from `\.paneWindowOptions`, which the pane's header fills with the same splits and arrangements the standard lights offer. Outside a pane's header the value is `nil` and the popover stays closed.
+- While the pane is zoomed there is nothing to split or arrange, so the light acts as Shrink alone. In the minimized bar the popover stays closed, as with the standard lights.
+- An `expand` light over a pane that can't zoom — one alone in its tab — stays live while it has options to offer, and clicking it opens them, like the standard light's "Pane Options".
+
 ## Run your own action
 
 Pass a closure and pick a role for the light's color and glyph — `close`, `minimize`, `resize`, the app's `accent` color, or `none` for a plain gray light:
