@@ -28,14 +28,19 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Select newest Xcode
-        # Same toolchain CI builds with: the package tracks current-OS APIs
-        # and SFSymbols 3.3 needs the newest SDK to compile for macOS.
+        # Same toolchain CI builds with: the package tracks current-OS APIs.
         run: |
           XCODE="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
           echo "Selected $XCODE"
           sudo xcode-select -s "$XCODE"
       - name: Show Swift version
         run: swift --version
+      - name: Raise SFSymbols' macOS floor
+        # Mirrors CI: SFSymbols 3.3 declares macOS 11 but needs 12, and no
+        # runner image carries the Xcode 27 SDK that clamps the floor.
+        run: |
+          swift package edit SFSymbols
+          sed -i '' 's/\.macOS(\.v11)/.macOS(.v12)/' Packages/SFSymbols/Package.swift
       - name: Build combined DocC archive
         # One merged archive for all targets, rooted at /documentation/<target>/,
         # the same layout the live site serves.

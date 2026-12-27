@@ -20,8 +20,8 @@ let package = Package(
         .package(url: "https://github.com/stephencelis/SQLite.swift.git", exact: "0.16.0"),
         .package(url: "https://github.com/SwifterSwift/SwifterSwift.git", from: "8.0.0"),
         .package(url: "https://github.com/swiftlang/swift-syntax.git", from: "604.0.0"),
-        // SFSymbols 3.3 needs an SDK that clamps its macOS 11 floor above 12
-        // (its String(localized:) calls); CI selects the newest Xcode for this.
+        // SFSymbols 3.3 declares macOS 11 but calls macOS 12 API; the local
+        // SDK clamps the floor past 12, and CI raises it in an edited copy.
         .package(url: "https://github.com/Rspoon3/SFSymbols.git", from: "3.2.1"),
         .package(url: "https://github.com/kevinhermawan/ViewCondition.git", from: "2.0.1"),
         .package(url: "https://github.com/krzysztofzablocki/Inject", from: "1.0.0"),
