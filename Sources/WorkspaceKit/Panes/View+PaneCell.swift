@@ -151,6 +151,7 @@ public struct PaneCellView: View {
         )
         .environment(\.dynamicBackgroundScheme, headerScheme)
         .environment(\.colorScheme, headerScheme)
+        .environment(\.popoverColorScheme, colorScheme)
     }
 
     /// The blur under the header, dark over dark content and light over light content,

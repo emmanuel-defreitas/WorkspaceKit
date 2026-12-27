@@ -42,6 +42,12 @@ extension EnvironmentValues {
     @Entry
     public var paneWindowOptions: PaneWindowOptions? = nil
 
+        /// The app's own scheme, for the zoom light's popover. A pane's header wears the scheme
+        /// of the content behind it, but its popover opens on the app's glass. `nil` keeps the
+        /// surrounding scheme.
+    @Entry
+    public var popoverColorScheme: ColorScheme? = nil
+
         /// Whether the enclosing interaction is currently dragging.
     @Entry
     public var isDragging: Bool = false
