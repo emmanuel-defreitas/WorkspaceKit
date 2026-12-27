@@ -1,7 +1,14 @@
 name: Docs
 
-# Publishes every target's DocC catalog to GitHub Pages whenever a branch is
-# merged into main, at https://emmanuel-defreitas.github.io/<repo>/.
+# Rebuilds the combined DocC archive and publishes it by pushing to the
+# gh-pages branch, which GitHub Pages serves (deploy-from-branch) at
+# https://emmanuel-defreitas.github.io/<repo>/.
+#
+# The site also carries hand-published pages that no build produces — the
+# Lunar Atlas demo at /atlas/, the Pane Playground at /panes/, and the root
+# redirect — so this workflow only replaces the paths DocC owns and leaves
+# everything else on gh-pages untouched. A new demo directory survives a
+# docs rebuild without being listed anywhere.
 on:
   push:
     branches: [main]
@@ -12,55 +19,62 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+  contents: write
 
 jobs:
-  build:
-    name: Build documentation
+  publish:
+    name: Build and publish documentation
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v5
       - name: Show Swift version
         run: swift --version
-      - name: Build DocC archives
+      - name: Build combined DocC archive
+        # One merged archive for all targets, rooted at /documentation/<target>/,
+        # the same layout the live site serves.
         run: |
           set -euo pipefail
           REPO="${{ github.event.repository.name }}"
           SITE="$PWD/site"
           mkdir -p "$SITE"
-          for TARGET in WorkspaceKit WorkspaceUI WorkspaceCore ActionKit; do
-            LOWER="$(echo "$TARGET" | tr '[:upper:]' '[:lower:]')"
-            swift package --allow-writing-to-directory "$SITE" \
-              generate-documentation \
-              --target "$TARGET" \
-              --disable-indexing \
-              --transform-for-static-hosting \
-              --hosting-base-path "$REPO/$LOWER" \
-              --output-path "$SITE/$LOWER"
+          swift package --allow-writing-to-directory "$SITE" \
+            generate-documentation \
+            --target WorkspaceKit \
+            --target WorkspaceUI \
+            --target WorkspaceCore \
+            --target ActionKit \
+            --enable-experimental-combined-documentation \
+            --transform-for-static-hosting \
+            --hosting-base-path "$REPO" \
+            --output-path "$SITE"
+      - name: Publish to gh-pages
+        # Replace only what DocC generates; every other path on gh-pages
+        # (demos, the root redirect, anything added later) stays as it is.
+        run: |
+          set -euo pipefail
+          SITE="$PWD/site"
+          git fetch origin gh-pages
+          git worktree add ../pages origin/gh-pages
+          cd ../pages
+          # Top-level entries a DocC static-hosting archive owns.
+          DOCC_OWNED="documentation tutorials css js data downloads images img index videos metadata.json theme-settings.json favicon.ico favicon.svg developer-og.jpg developer-og-twitter.jpg"
+          for ENTRY in $DOCC_OWNED; do
+            rm -rf "./$ENTRY"
+            if [ -e "$SITE/$ENTRY" ]; then
+              cp -R "$SITE/$ENTRY" "./$ENTRY"
+            fi
           done
-          # The site's front door: straight to the WorkspaceKit documentation.
-          cat > "$SITE/index.html" <<'HTML'
-          <!doctype html>
-          <meta charset="utf-8">
-          <meta http-equiv="refresh" content="0; url=./workspacekit/documentation/workspacekit/">
-          <title>WorkspaceKit Documentation</title>
-          <a href="./workspacekit/documentation/workspacekit/">WorkspaceKit documentation</a>
-          HTML
-      - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v4
-        with:
-          path: site
-
-  deploy:
-    name: Deploy to GitHub Pages
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@v4
+          # The root redirect is hand-written; only adopt DocC's if none exists.
+          if [ ! -f index.html ] && [ -f "$SITE/index.html" ]; then
+            cp "$SITE/index.html" index.html
+          fi
+          touch .nojekyll
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Documentation is unchanged; nothing to publish."
+            exit 0
+          fi
+          git commit -m "docs(pages): rebuild documentation from ${GITHUB_SHA:0:7}"
+          git push origin HEAD:gh-pages
