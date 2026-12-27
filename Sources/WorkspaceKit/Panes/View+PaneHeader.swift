@@ -51,6 +51,7 @@ public struct PaneHeaderView: View {
     @Environment(\.ignoresSafeArea) private var ignoresSafeArea
     @Environment(WorkspacePreferences.self) private var preferences
     @Environment(WorkspaceController.self) private var controller
+    @Environment(\.workspaceIcons) private var icons
     @Environment(\.paneDragPreventsWindowMovement) private var preventsWindowMovement
 
     public var body: some View {
@@ -62,25 +63,29 @@ public struct PaneHeaderView: View {
                     .hidden()
                     .accessibilityHidden(true)
             }
-            title
-                .foregroundStyle(adaptsToContent ? AnyShapeStyle(contentForeground) : AnyShapeStyle(.primary))
-                .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
-                .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
-                .glassEffect(
-                    isPointerOnHeader || isDragging ?
-                        .clear.interactive() :
-                        .identity, in: .buttonBorder
-                )
-                .contentShape(.interaction, Rectangle())
-                .gesture(moveGesture, isEnabled: tab.canMovePanes)
-                .pointerStyle(pointerStyle)
-                .onHover { isHoveringTitle = $0 }
+            if showsControls {
+                title
+                    .foregroundStyle(adaptsToContent ? AnyShapeStyle(contentForeground) : AnyShapeStyle(.primary))
+                    .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
+                    .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
+                    .glassEffect(
+                        isPointerOnHeader || isDragging ?
+                            .clear.interactive() :
+                                .identity, in: .buttonBorder
+                    )
+                    .contentShape(.interaction, Rectangle())
+                    .gesture(moveGesture, isEnabled: tab.canMovePanes)
+                    .pointerStyle(pointerStyle)
+                    .onHover { isHoveringTitle = $0 }
+            }
             Spacer(minLength: 0)
             // Removed, not faded: the lights' glass renders in a system layer
             // that ignores a SwiftUI opacity of zero.
             if showsControls {
                 controls
-                    .transition(.move(edge: .trailing).combined(with: .opacity).animation(.interpolatingSpring))
+                    .transition(.move(edge: .trailing)
+                        .combined(with: .opacity)
+                        .animation(.interpolatingSpring))
             }
         }
         .animation(PaneTheme.hoverAnimation, value: showsControls)
@@ -126,6 +131,11 @@ public struct PaneHeaderView: View {
                 .environment(\.isZoomed, tab.zoomedPaneID == pane.id)
                 .environment(\.canMinimize, tab.canMinimize)
                 .environment(\.paneControlActionHandler, PaneControlActionHandler(id: pane.id) { perform($0) })
+                // A custom light that keeps the zoom role inherits the standard
+                // green light's popover from these options.
+                .environment(\.paneWindowOptions, PaneWindowOptionsBuilder(
+                    pane: pane, tab: tab, controller: controller, icons: icons
+                ).options)
                 .accessibilityElement(children: .contain)
         } else {
             PaneControlsView(pane: pane, tab: tab)

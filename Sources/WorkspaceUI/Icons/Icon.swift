@@ -33,6 +33,13 @@ public nonisolated struct Icon: Hashable, Sendable {
         Icon(name: symbol.title)
     }
 
+    /// An SF Symbol by its raw name, for a name the catalog no longer carries
+    /// as a member — such as the old name of a renamed symbol, used on OS
+    /// releases from before the rename.
+    public static func symbol(named name: String) -> Icon {
+        Icon(name: name)
+    }
+
     private init(name: String) {
         self.name = name
     }

@@ -46,14 +46,14 @@ struct PaneControlsView: View {
     }
 
     private var headerControls: some View {
-        PaneWindowControls(
+        let options = PaneWindowOptionsBuilder(
+            pane: pane, tab: tab, controller: controller, icons: icons
+        ).options
+        return PaneWindowControls(
             isZoomed: isZoomed,
             canZoom: tab.canZoom,
-            splits: [
-                split(.right, icon: .splitRight),
-                split(.bottom, icon: .splitDown),
-            ],
-            arrangeOptions: paneArrange,
+            splits: options.splits,
+            arrangeOptions: options.arrangeOptions,
             onMinimize: tab.canMinimize ? { controller.minimizePane(pane.id) } : nil,
             onZoom: {
                 WorkspaceAction.zoomPane.sound.play()
@@ -66,6 +66,27 @@ struct PaneControlsView: View {
         )
         .environment(\.canZoom, tab.canZoom)
         .environment(\.isZoomed, isZoomed)
+    }
+}
+
+/// Builds the split and arrange options a pane offers from its zoom light's popover,
+/// shared by the standard lights and, through `\.paneWindowOptions`, by custom controls
+/// that keep the zoom role.
+@MainActor
+struct PaneWindowOptionsBuilder {
+    let pane: Pane
+    let tab: WorkspaceTab
+    let controller: WorkspaceController
+    let icons: WorkspaceIcons
+
+    var options: PaneWindowOptions {
+        PaneWindowOptions(
+            splits: [
+                split(.right, icon: .splitRight),
+                split(.bottom, icon: .splitDown),
+            ],
+            arrangeOptions: paneArrange
+        )
     }
 
     /// The split toward one side of this pane: columns stand for right, rows for down.

@@ -1,5 +1,5 @@
 {
-  "originHash" : "734d50d89e1e2f9846250202271e0f9de561c3da55cba6a6981f56ec38793365",
+  "originHash" : "4c148689bf4433cf8810cde7668fbd9963a4a67eb9b52f589539be2df5d8a839",
   "pins" : [
     {
       "identity" : "bodega",
@@ -29,6 +29,15 @@
       }
     },
     {
+      "identity" : "inferno",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/twostraws/Inferno.git",
+      "state" : {
+        "branch" : "main",
+        "revision" : "a40c7a0bdec03aae1bd0b96c41d6a75451bafd2c"
+      }
+    },
+    {
       "identity" : "inject",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/krzysztofzablocki/Inject",
@@ -42,8 +51,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/Rspoon3/SFSymbols.git",
       "state" : {
-        "revision" : "67bc0f61f6fbafbf7212b6fde2886a29c958daa2",
-        "version" : "3.2.1"
+        "revision" : "35bfc5e2b234dcb7a2917767230871870ad5cdb9",
+        "version" : "3.3.0"
       }
     },
     {
@@ -62,6 +71,24 @@
       "state" : {
         "revision" : "c423e344e9d88520855da70b8e51c38624895e8b",
         "version" : "1.7.8"
+      }
+    },
+    {
+      "identity" : "swift-docc-plugin",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-docc-plugin",
+      "state" : {
+        "revision" : "647c708be89f834fa6a6d4945442793a77ddf5b6",
+        "version" : "1.5.0"
+      }
+    },
+    {
+      "identity" : "swift-docc-symbolkit",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-docc-symbolkit",
+      "state" : {
+        "revision" : "b45d1f2ed151d057b54504d653e0da5552844e34",
+        "version" : "1.0.0"
       }
     },
     {

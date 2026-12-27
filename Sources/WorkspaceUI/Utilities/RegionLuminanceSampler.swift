@@ -55,8 +55,30 @@ final class RegionLuminanceSampler {
         } else {
             image = snapshot(of: viewportRect, in: view)
         }
-        guard let image, let luminance = averageLuminance(of: image) else { return nil }
+        guard let image else { return nil }
+        return scheme(of: image, threshold: threshold, backdropLuminance: backdropLuminance(of: view))
+    }
+
+    /// Classifies an already captured image as `.dark` or `.light`.
+    ///
+    /// - Parameter backdropLuminance: The luminance transparent pixels composite
+    ///   over. Scroll content often draws text on a clear background with the
+    ///   surface color rendered by a layer beneath the scroll view, so empty
+    ///   pixels stand for that surface, not for black.
+    /// - Returns: The scheme, or `nil` when the image yields no luminance.
+    func scheme(of image: CGImage, threshold: Double = 0.5, backdropLuminance: Double = 1) -> ColorScheme? {
+        guard let luminance = averageLuminance(of: image, backdropLuminance: backdropLuminance) else { return nil }
         return luminance < threshold ? .dark : .light
+    }
+
+    /// The luminance of the appearance-colored surface behind transparent
+    /// content: white under a light appearance, black under a dark one.
+    private func backdropLuminance(of view: LuminanceSampleView) -> Double {
+        #if os(macOS)
+        view.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? 0 : 1
+        #else
+        view.traitCollection.userInterfaceStyle == .dark ? 0 : 1
+        #endif
     }
 
     // MARK: - Snapshots
@@ -116,7 +138,7 @@ final class RegionLuminanceSampler {
 
     // MARK: - Luminance
 
-    private func averageLuminance(of image: CGImage) -> Double? {
+    private func averageLuminance(of image: CGImage, backdropLuminance: Double) -> Double? {
         let input = CIImage(cgImage: image)
         filter.inputImage = input
         filter.extent = input.extent
@@ -133,6 +155,10 @@ final class RegionLuminanceSampler {
         let red = Double(pixel[0]) / 255
         let green = Double(pixel[1]) / 255
         let blue = Double(pixel[2]) / 255
-        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+        let alpha = Double(pixel[3]) / 255
+        // The bitmap is premultiplied, so the channel averages already carry
+        // the content's alpha; what transparency hides is the backdrop.
+        let premultiplied = 0.2126 * red + 0.7152 * green + 0.0722 * blue
+        return premultiplied + (1 - alpha) * backdropLuminance
     }
 }

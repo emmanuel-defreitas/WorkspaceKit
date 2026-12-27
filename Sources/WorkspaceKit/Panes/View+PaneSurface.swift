@@ -42,13 +42,6 @@ public struct PaneSurfaceView<Content: View>: View {
 
         ZStack {
             shape.fill(Color(nsColor: .textBackgroundColor))
-                .glassEffect(
-                    isFocused ? .clear.interactive(false) : .regular.interactive(false),
-                    in: shape
-                )
-                .glassEffectTransition(.matchedGeometry)
-                .glassEffectUnion(id: id, namespace: namespace)
-
             // A document's minimum size must not push the header or glass into a
             // neighboring pane. Keep the header outside the document's clip.
             content
@@ -57,5 +50,9 @@ public struct PaneSurfaceView<Content: View>: View {
                 .clipShape(shape)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .glassEffect(
+            isFocused ? .clear : .identity,
+            in: shape
+        )
     }
 }
