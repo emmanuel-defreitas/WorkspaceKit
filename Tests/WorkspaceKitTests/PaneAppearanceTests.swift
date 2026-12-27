@@ -71,14 +71,11 @@ private struct ReferenceSurface<Content: View>: View {
         let shape = PaneTheme.shape
         ZStack {
             shape.fill(Color(nsColor: .textBackgroundColor))
-                .glassEffect(
-                    isFocused ? .clear.interactive(false) : .regular.interactive(false),
-                    in: shape
-                )
-                .glassEffectTransition(.matchedGeometry)
-                .glassEffectUnion(id: id, namespace: namespace)
             content
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // The surface wears glass only while focused; the header edge effects
+        // rework moved the glass onto the whole surface.
+        .glassEffect(isFocused ? .clear : .identity, in: shape)
     }
 }
