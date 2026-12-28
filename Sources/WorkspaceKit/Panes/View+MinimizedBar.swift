@@ -9,15 +9,26 @@ import WorkspaceCore
 import WorkspaceUI
 import SwiftUI
 /// Floats above the pane content so scrolling and resizing never move the restore buttons.
-struct MinimizedPaneBar: View {
+public struct MinimizedPaneBar: View {
     let tab: WorkspaceTab
     /// The controls each pane's content supplied with `paneControls`, which stand in for
     /// the standard lights. A pane without an entry keeps the standard ones.
-    var customControls: [Pane.ID: AnyView] = [:]
+    var customControls: [Pane.ID: AnyView]?
     @Environment(WorkspaceController.self) private var controller
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    var body: some View {
+
+    public init(tab: WorkspaceTab) {
+        self.tab = tab
+        self.customControls = nil
+    }
+
+    public init(tab: WorkspaceTab, customControls: [Pane.ID: AnyView]) {
+        self.tab = tab
+        self.customControls = customControls
+    }
+
+    public var body: some View {
         if !tab.minimizedPaneIDs.isEmpty {
             HStack(spacing: PaneTheme.gap) {
                 ForEach(tab.panes.filter { tab.minimizedPaneIDs.contains($0.id) }) { pane in
@@ -60,7 +71,7 @@ struct MinimizedPaneBar: View {
     /// standard ones. Either way, only the lights that close or zoom the pane are shown.
     private func controls(for pane: Pane) -> some View {
         Group {
-            if let custom = customControls[pane.id] {
+            if let controls = customControls, let custom = controls[pane.id] {
                 custom
                     .padding(PaneControlTheme.groupInsets)
                     .panelControlGroup()

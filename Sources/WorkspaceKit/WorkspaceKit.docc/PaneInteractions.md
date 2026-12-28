@@ -25,7 +25,7 @@ The floating bar shows each minimized pane's close and zoom lights beside its re
 
 ## Overlay a title on a photo
 
-Apply `.paneTitle()` to the content inside the pane renderer. Let the photo extend beneath the header. The icon, title and description adapt to the pixels behind them as the content moves. On hover or drag, the title uses the glass surface's foreground style. The window controls keep their usual colors.
+Every header reads the pixels behind it as the content moves, whatever the pane shows and whichever appearance the app is in. Over dark content its blur turns dark and its icon, title and description turn white; over light content the blur turns light and they turn black. Let photos and web pages extend beneath the header, and apply `.scrollEdgeEffectStyle(.pane)` to a scroll view whose content should start below it.
 
 ```swift
 WorkspaceView { pane in

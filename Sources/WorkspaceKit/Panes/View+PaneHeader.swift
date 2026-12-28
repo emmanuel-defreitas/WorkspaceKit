@@ -47,10 +47,13 @@ public struct PaneHeaderView: View {
     /// Remains installed until mouse-up so Escape cannot restart the same drag.
     @State private var escapeMonitor: Any?
     @Environment(\.appearsActive) private var appearsActive
-    @Environment(\.dynamicBackgroundScheme) private var backgroundScheme
+    /// The scheme of the content behind the header, which ``PaneCellView`` puts in place of
+    /// the app's own.
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.ignoresSafeArea) private var ignoresSafeArea
     @Environment(WorkspacePreferences.self) private var preferences
     @Environment(WorkspaceController.self) private var controller
+    @Environment(\.workspaceIcons) private var icons
     @Environment(\.paneDragPreventsWindowMovement) private var preventsWindowMovement
 
     public var body: some View {
@@ -62,25 +65,29 @@ public struct PaneHeaderView: View {
                     .hidden()
                     .accessibilityHidden(true)
             }
-            title
-                .foregroundStyle(adaptsToContent ? AnyShapeStyle(contentForeground) : AnyShapeStyle(.primary))
-                .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
-                .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
-                .glassEffect(
-                    isPointerOnHeader || isDragging ?
-                        .clear.interactive() :
-                        .identity, in: .buttonBorder
-                )
-                .contentShape(.interaction, Rectangle())
-                .gesture(moveGesture, isEnabled: tab.canMovePanes)
-                .pointerStyle(pointerStyle)
-                .onHover { isHoveringTitle = $0 }
+            if showsControls {
+                title
+                    .foregroundStyle(foreground)
+                    .padding(.horizontal, PaneTheme.headerTitleSpacing * 1.3)
+                    .padding(.vertical, PaneTheme.headerTitleSpacing / 2)
+                    .glassEffect(
+                        isPointerOnHeader || isDragging ?
+                            .clear.interactive() :
+                                .identity, in: .buttonBorder
+                    )
+                    .contentShape(.interaction, Rectangle())
+                    .gesture(moveGesture, isEnabled: tab.canMovePanes)
+                    .pointerStyle(pointerStyle)
+                    .onHover { isHoveringTitle = $0 }
+            }
             Spacer(minLength: 0)
             // Removed, not faded: the lights' glass renders in a system layer
             // that ignores a SwiftUI opacity of zero.
             if showsControls {
                 controls
-                    .transition(.move(edge: .trailing).combined(with: .opacity).animation(.interpolatingSpring))
+                    .transition(.move(edge: .trailing)
+                        .combined(with: .opacity)
+                        .animation(.interpolatingSpring))
             }
         }
         .animation(PaneTheme.hoverAnimation, value: showsControls)
@@ -126,6 +133,11 @@ public struct PaneHeaderView: View {
                 .environment(\.isZoomed, tab.zoomedPaneID == pane.id)
                 .environment(\.canMinimize, tab.canMinimize)
                 .environment(\.paneControlActionHandler, PaneControlActionHandler(id: pane.id) { perform($0) })
+                // A custom light that keeps the zoom role inherits the standard
+                // green light's popover from these options.
+                .environment(\.paneWindowOptions, PaneWindowOptionsBuilder(
+                    pane: pane, tab: tab, controller: controller, icons: icons
+                ).options)
                 .accessibilityElement(children: .contain)
         } else {
             PaneControlsView(pane: pane, tab: tab)
@@ -147,11 +159,9 @@ public struct PaneHeaderView: View {
     }
 
     private var displayTitle: String { paneTitle?.title ?? pane.title }
-    /// The drag pill carries its own background, so the sampled foreground must not
-    /// apply while the pointer is on the title or dragging it.
-    private var adaptsToContent: Bool { paneTitle != nil && !isPointerOnHeader && !isDragging }
-    /// White over a dark background, black over a light one.
-    private var contentForeground: Color { backgroundScheme == .dark ? .white : .black }
+    /// White over dark content, black over light content. Solid, so it keeps its contrast,
+    /// and the same under the pointer, since the glass there is clear.
+    private var foreground: Color { colorScheme == .dark ? .white : .black }
     private var isPointerOnHeader: Bool { isHoveringTitle && tab.canMovePanes }
     private var isDragging: Bool { drag?.paneID == pane.id }
 
@@ -165,7 +175,6 @@ public struct PaneHeaderView: View {
     private var title: some View {
         HStack(spacing: PaneTheme.headerTitleSpacing) {
             PaneIconView(icon: icon)
-                .foregroundStyle(iconForeground)
             VStack(alignment: .leading, spacing: 0) {
                 Text(displayTitle)
                     .font(.body)
@@ -174,16 +183,10 @@ public struct PaneHeaderView: View {
                 if let description = pane.description {
                     Text(description)
                         .font(.caption)
-                        .foregroundStyle(adaptsToContent ? AnyShapeStyle(contentForeground) : AnyShapeStyle(.secondary))
                         .lineLimit(1)
                 }
             }
         }
-    }
-
-    private var iconForeground: AnyShapeStyle {
-        if adaptsToContent { return AnyShapeStyle(contentForeground) }
-        return AnyShapeStyle(paneTitle != nil || isPointerOnHeader || isDragging ? .primary : .secondary)
     }
 
     /// True while the window's traffic lights sit in this header's leading corner: the pane

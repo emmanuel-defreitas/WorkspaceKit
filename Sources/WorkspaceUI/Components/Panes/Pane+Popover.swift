@@ -20,6 +20,8 @@ public struct PanePopover: View {
         //
     @Environment(\.isZoomed) private var isZoomed: Bool
     @Environment(\.canZoom) private var canZoom: Bool
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.popoverColorScheme) private var popoverColorScheme
     private var showsSplits: Bool { !isZoomed && !splits.isEmpty }
     private var showsArrangeRow: Bool { !isZoomed && !arrangeOptions.isEmpty }
 
@@ -132,6 +134,7 @@ public struct PanePopover: View {
         }
         .padding(.horizontal, 10)
         .padding(.vertical,10)
+        .environment(\.colorScheme, popoverColorScheme ?? colorScheme)
     }
 
 

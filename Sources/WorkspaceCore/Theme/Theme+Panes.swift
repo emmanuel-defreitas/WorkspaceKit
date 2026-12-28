@@ -24,6 +24,8 @@ public enum PaneTheme {
     public static let cornerRadius: CGFloat = 12
     /// Height of the strip along a pane's top edge that holds its title and buttons.
     public static let headerHeight: CGFloat = 44
+    /// Height of the blur under a header, which fades out just below the strip.
+    public static let headerBackdropHeight: CGFloat = 60
     /// Space between the icon, title and controls.
     public static let headerTitleSpacing: CGFloat = 8
     /// Distance the icon, title and controls descend together on hover.
@@ -130,6 +132,8 @@ public enum PaneTheme {
 
     /// Fades for things that follow the pointer: hover buttons and divider highlights.
     public static let hoverAnimation: Animation = .easeOut(duration: 0.15)
+    /// A header turning light or dark as the content behind it changes.
+    public static let headerSchemeAnimation: Animation = .easeInOut(duration: 0.2)
     /// The drop preview hopping between zones.
     public static let dropAnimation: Animation = .snappy(duration: 0.18)
     /// How long a pane restored from zoom stays above the others while it shrinks back.

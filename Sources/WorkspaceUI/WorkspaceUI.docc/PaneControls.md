@@ -79,7 +79,7 @@ ZStack(alignment: .bottom) {
     ScrollView { gallery }
     FloatingToolbar()
 }
-.autoSampleBackgroundScheme(threshold: 0.5)
+.autoSampleBackgroundScheme()
 
 struct FloatingToolbar: View {
     @Environment(\.dynamicBackgroundScheme) private var scheme

@@ -10,10 +10,6 @@ struct SamplePane: View {
     let pane: Pane
 
     @Environment(WorkspacePreferences.self) private var preferences: WorkspacePreferences?
-    /// The latest value sampled by an `AutoSamplingScrollContainer` in this pane's
-    /// content; panes without a sampler fall back to the system scheme.
-    @State private var sampledScheme: ColorScheme?
-    @Environment(\.colorScheme) private var colorScheme
 
     private var headerHeight: CGFloat {
         preferences?.headerVisibility == .hidden ? 0 : PaneTheme.headerHeight
@@ -21,10 +17,7 @@ struct SamplePane: View {
 
     var body: some View {
         content
-            .onScrollBackgroundSchemeChange { scheme in
-                sampledScheme = scheme
-            }
-            .paneTitle("\(pane.title) - current bg scheme = '\((sampledScheme ?? colorScheme) == .dark ? "dark" : "light")'")
+            .paneTitle(pane.title)
     }
 
     @ViewBuilder
@@ -45,8 +38,7 @@ struct SamplePane: View {
                 get: { library.notes[pane.id] ?? FieldNotes.draft },
                 set: { library.notes[pane.id] = $0 }
             ))
-            .contentMargins(.top, headerHeight, for: .scrollContent)
-            .modifier(SampleScrollEdge(height: headerHeight))
+            .scrollEdgeEffectStyle(.pane)
         case .images:
             PhotoCarousel(selection: Binding(
                 get: { library.selections[pane.id] ?? 0 },
@@ -54,7 +46,6 @@ struct SamplePane: View {
             ))
         case .web:
             MissionGuideView()
-                .modifier(SampleScrollEdge(height: headerHeight))
         }
     }
 }
@@ -88,35 +79,13 @@ private struct FieldNotes: View {
                     .lineSpacing(6)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel("Editable field notes")
-                Color.black
-                    .aspectRatio(2.6, contentMode: .fit)
-                    .overlay {
-                        Image(nsImage: NSImage(named: "AS08-17-2670.jpg") ?? NSImage())
-                            .resizable()
-                            .scaledToFill()
-                            .accessibilityLabel("Craters on the lunar far side")
-                    }
-                    .clipShape(.rect(cornerRadius: 10))
-                Label("Lunar far side  /  NASA AS08-17-2670", systemImage: "camera")
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.secondary)
+                PhotoPlate(title: "Lunar far side", file: "AS08-17-2670")
             }
             .padding(.horizontal, 26)
             .padding(.vertical, 12)
         }
         .scrollIndicators(.hidden)
         .scrollBounceBehavior(.always)
-    }
-}
-
-private struct SampleScrollEdge: ViewModifier {
-    let height: CGFloat
-
-    func body(content: Content) -> some View {
-        // The kit's header lays a gradient-faded material over the content,
-        // so the content itself stays opaque and scrolls under the blur.
-        content
-            .scrollEdgeEffectStyle(.soft, for: .top)
     }
 }
 
@@ -132,14 +101,6 @@ private struct MissionGuideView: View {
     var body: some View {
         if let url = Bundle.main.url(forResource: "mission", withExtension: "html") {
             WebView(url: url)
-                // Sample the band the pane header floats over; the width is
-                // clamped to the viewport at sampling time.
-                .autoSampleBackgroundScheme(detectionRect: CGRect(
-                    x: 0,
-                    y: 0,
-                    width: .greatestFiniteMagnitude,
-                    height: PaneTheme.headerHeight * 1.5
-                ))
         } else {
             ContentUnavailableView("Mission guide unavailable", systemImage: "globe")
         }
