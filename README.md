@@ -4,8 +4,8 @@
 <h1 align="center">WorkspaceKit</h1>
 <p align="center">Build a macOS workspace where people can arrange SwiftUI views side by side.</p>
 <p align="center">
-  <a href="https://github.com/emmanuel-defreitas/WorkspaceKit/releases/tag/0.2.0"><img alt="Release 0.2.0" src="https://img.shields.io/badge/release-0.2.0-176b43"></a>
-  <a href="https://github.com/emmanuel-defreitas/WorkspaceKit/blob/0.2.0/Package.swift"><img alt="Swift tools 6.3" src="https://img.shields.io/badge/Swift_tools-6.3-f05138"></a>
+  <a href="https://github.com/emmanuel-defreitas/WorkspaceKit/releases/tag/0.4.0"><img alt="Release 0.4.0" src="https://img.shields.io/badge/release-0.4.0-176b43"></a>
+  <a href="https://github.com/emmanuel-defreitas/WorkspaceKit/blob/0.4.0/Package.swift"><img alt="Swift tools 6.3" src="https://img.shields.io/badge/Swift_tools-6.3-f05138"></a>
   <img alt="macOS 26 or later" src="https://img.shields.io/badge/macOS-26%2B-333333">
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-3566ad"></a>
 </p>
@@ -14,13 +14,13 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="https://emmanuel-defreitas.github.io/WorkspaceKit/atlas/">Try Lunar Atlas in your browser</a> ·
   <a href="#run-lunar-atlas">Run on macOS</a> ·
-  <a href="https://github.com/emmanuel-defreitas/WorkspaceKit/releases/tag/0.2.0">Release notes</a>
+  <a href="https://github.com/emmanuel-defreitas/WorkspaceKit/releases/tag/0.4.0">Release notes</a>
 </p>
 
 ![Lunar Atlas pages through NASA photographs, zooms and restores a pane, moves the mission guide below the notes, and opens a scratchpad.](assets/WorkspaceKit-0.2.0.gif)
 
 <p align="center">
-  <a href="https://github.com/emmanuel-defreitas/WorkspaceKit/releases/download/0.2.0/WorkspaceKit-0.2.0.mp4">Watch the 22-second recording</a> ·
+  <a href="https://github.com/emmanuel-defreitas/WorkspaceKit/releases/download/0.4.0/WorkspaceKit-0.4.0.mp4">Watch the 65-second demo with sound</a> ·
   <a href="https://emmanuel-defreitas.github.io/WorkspaceKit/documentation/workspacekit/lunaratlas/">Follow the Lunar Atlas tutorial</a>
 </p>
 
@@ -39,7 +39,7 @@ Use a macOS 26+ app target and an Xcode toolchain compatible with SwiftSyntax 60
 
 ### 1. Add the package
 
-In Xcode, choose **File → Add Package Dependencies**. Enter the URL below, select **0.2.0**, and add **WorkspaceKit** and **WorkspaceCore** to your app target.
+In Xcode, choose **File → Add Package Dependencies**. Enter the URL below, select **0.4.0**, and add **WorkspaceKit** and **WorkspaceCore** to your app target.
 
 ```text
 https://github.com/emmanuel-defreitas/WorkspaceKit.git
@@ -48,7 +48,7 @@ https://github.com/emmanuel-defreitas/WorkspaceKit.git
 For Swift Package Manager, add this entry to the package dependencies.
 
 ```swift
-.package(url: "https://github.com/emmanuel-defreitas/WorkspaceKit.git", .upToNextMinor(from: "0.2.0"))
+.package(url: "https://github.com/emmanuel-defreitas/WorkspaceKit.git", .upToNextMinor(from: "0.4.0"))
 ```
 
 Add both products to your target dependencies.
@@ -98,7 +98,7 @@ struct NotesApp: App {
 
 Type in the first pane, press **⌘D**, and type a second note. Drag the second pane by its title. Each note travels with its `pane.id`.
 
-The default controller saves the layout and preferences with Boutique. This example keeps text in memory. For persistent documents or multiple editor types, see [how to add panes and change their content](https://github.com/emmanuel-defreitas/WorkspaceKit/blob/0.2.0/README.md#add-panes-and-change-their-content).
+The default controller saves the layout and preferences with Boutique. This example keeps text in memory. For persistent documents or multiple editor types, see [how to add panes and change their content](https://github.com/emmanuel-defreitas/WorkspaceKit/blob/0.4.0/README.md#add-panes-and-change-their-content).
 
 ## How the workspace fits together
 
@@ -140,13 +140,13 @@ Image("Earthrise")
 
 [Open the MiniSwift snippet](https://emmanuel-defreitas.github.io/WorkspaceKit/atlas/). Choose **Preview** to browse the Apollo 8 photos and try the scratchpad. Choose **Code** to edit the SwiftUI example. Reloading resets your changes.
 
-The [sample app](https://github.com/emmanuel-defreitas/WorkspaceKit/tree/0.2.0/Examples/Example) bundles a journal, three NASA photographs and a WebKit mission guide. It starts fresh on each launch.
+The [sample app](https://github.com/emmanuel-defreitas/WorkspaceKit/tree/0.4.0/Examples/Example) bundles a journal, three NASA photographs and a WebKit mission guide. It starts fresh on each launch.
 
 1. Install [Tuist](https://tuist.dev) and Xcode with the macOS 27 SDK.
 2. Clone the release and generate the Xcode project.
 
    ```sh
-   git clone --branch 0.2.0 --depth 1 https://github.com/emmanuel-defreitas/WorkspaceKit.git
+   git clone --branch 0.4.0 --depth 1 https://github.com/emmanuel-defreitas/WorkspaceKit.git
    cd WorkspaceKit/Examples/Example
    tuist generate
    ```
@@ -184,4 +184,4 @@ For drag changes, run `swift test --filter PaneDragPreviewTests`. To check docum
 
 ## License
 
-[MIT](LICENSE) © Emmanuel De Freitas. See the [photo credits](https://github.com/emmanuel-defreitas/WorkspaceKit/blob/0.2.0/Examples/Example/README.md#photo-credits) for the NASA images.
+[MIT](LICENSE) © Emmanuel De Freitas. See the [photo credits](https://github.com/emmanuel-defreitas/WorkspaceKit/blob/0.4.0/Examples/Example/README.md#photo-credits) for the NASA images.
